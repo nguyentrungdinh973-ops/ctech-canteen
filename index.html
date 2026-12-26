@@ -6,6 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://nominatim.openstreetmap.org; base-uri 'self'; form-action 'self';">
   <title>CTECH Canteen — Đặt Đồ Ăn & Đồ Uống Trường Cao Đẳng CTECH</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%232F5D3A'/%3E%3Cpath d='M20 9C16 14 14 19 20 26C26 19 24 14 20 9Z' fill='%23E8A817'/%3E%3Cpath d='M20 26C14 24 10 20 9 15C14 15 18 18 20 26Z' fill='%23F6C84C'/%3E%3Cpath d='M20 26C26 24 30 20 31 15C26 15 22 18 20 26Z' fill='%23F6C84C'/%3E%3Cpath d='M12 28.5C15 29.8 25 29.8 28 28.5' stroke='%23FFF9EE' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <meta name="description" content="Đặt món ăn căng tin & đồ uống Coffee Shop & Cake tại Tầng 1 Tòa N05 Trường Cao đẳng Kỹ thuật – Công nghệ Bách Khoa (CTECH). Giao tận phòng học trong trường và giao ngoài trường theo khoảng cách.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,8 +15,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Header / Navigation -->
-  <header class="site-header" id="siteHeader">
+<header class="site-header" id="siteHeader">
     <div class="container header-inner">
       <a href="#" class="brand" id="brandHome" aria-label="Trang chủ CTECH Canteen">
         <span class="brand-logo" aria-hidden="true">
@@ -98,10 +98,8 @@
   </header>
 
   <main class="main-content">
-    <!-- ==================== VIEW 1: THỰC ĐƠN ==================== -->
-    <section class="view active" id="view-menu" aria-label="Thực đơn CTECH Canteen">
-      <!-- Real Photo Hero Banner -->
-      <div class="container hero-wrap">
+<section class="view active" id="view-menu" aria-label="Thực đơn CTECH Canteen">
+<div class="container hero-wrap">
         <div class="hero-card">
           <div class="hero-copy">
             <span class="hero-eyebrow">● Đang mở cửa · 06:30 – 17:30 · Tầng 1 Tòa N05</span>
@@ -140,9 +138,7 @@
           </div>
         </div>
       </div>
-
-      <!-- Beginner-Friendly 3-Step Ordering Guide -->
-      <div class="container">
+<div class="container">
         <div class="steps-guide" aria-label="Hướng dẫn đặt món 3 bước">
           <div class="guide-step">
             <span class="guide-num">1</span>
@@ -169,9 +165,7 @@
           </div>
         </div>
       </div>
-
-      <!-- Real Canteen Spaces Showcase -->
-      <div class="container section-block">
+<div class="container section-block">
         <div class="section-head">
           <div>
             <h2>Không gian thực tế CTECH Canteen</h2>
@@ -205,9 +199,7 @@
           </button>
         </div>
       </div>
-
-      <!-- Pickup Slot Quick Selector Strip -->
-      <div class="container">
+<div class="container">
         <div class="slot-strip" role="region" aria-label="Chọn khung giờ giao hoặc nhận món nhanh">
           <div class="slot-strip-label">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -216,9 +208,7 @@
           <div class="slot-pills" id="heroSlotPills"></div>
         </div>
       </div>
-
-      <!-- Daily Menu Published Notice Banner -->
-      <div class="container" id="dailyMenuBannerWrap">
+<div class="container" id="dailyMenuBannerWrap">
         <div class="daily-banner">
           <div class="daily-banner-left">
             <span class="daily-pill">Thực đơn hôm nay · <span id="dailyMenuDateLabel"></span></span>
@@ -227,9 +217,7 @@
           <button type="button" class="btn btn-primary btn-sm" id="filterTodayMenuBtn">Xem món hôm nay</button>
         </div>
       </div>
-
-      <!-- Combo Deals Section -->
-      <div class="container section-block">
+<div class="container section-block">
         <div class="section-head">
           <div>
             <h2>Combo tiết kiệm giờ nghỉ</h2>
@@ -238,9 +226,7 @@
         </div>
         <div class="combos-grid" id="combosGrid"></div>
       </div>
-
-      <!-- Menu Section -->
-      <div class="container section-block" id="menuSection">
+<div class="container section-block" id="menuSection">
         <div class="section-head menu-head">
           <div>
             <h2>Thực đơn CTECH Canteen</h2>
@@ -261,28 +247,18 @@
             </select>
           </div>
         </div>
-
-        <!-- Big Easy Group Switcher -->
-        <div class="group-switcher" id="groupSwitcher" role="tablist" aria-label="Chọn nhóm thực đơn">
+<div class="group-switcher" id="groupSwitcher" role="tablist" aria-label="Chọn nhóm thực đơn">
           <button type="button" class="group-btn active" data-group="all">Tất cả món</button>
           <button type="button" class="group-btn" data-group="food">Món ăn căng tin</button>
           <button type="button" class="group-btn" data-group="drink">Đồ uống (Coffee &amp; Cake)</button>
           <button type="button" class="group-btn" data-group="today">Thực đơn hôm nay</button>
         </div>
-
-        <!-- Category Chips -->
-        <div class="filter-row">
+<div class="filter-row">
           <div class="category-chips" id="categoryChips" role="tablist" aria-label="Danh mục chi tiết"></div>
         </div>
-
-        <!-- Stall Filter Chips -->
-        <div class="stall-filter-row" id="stallChips" aria-label="Lọc theo quầy bếp"></div>
-
-        <!-- Menu Grid -->
-        <div class="menu-grid" id="menuGrid"></div>
-
-        <!-- Empty State -->
-        <div class="empty-state" id="menuEmptyState" hidden>
+<div class="stall-filter-row" id="stallChips" aria-label="Lọc theo quầy bếp"></div>
+<div class="menu-grid" id="menuGrid"></div>
+<div class="empty-state" id="menuEmptyState" hidden>
           <div class="empty-icon" aria-hidden="true">🍽️</div>
           <h3>Không tìm thấy món phù hợp</h3>
           <p>Thử đổi từ khóa tìm kiếm hoặc chọn nhóm món khác nhé.</p>
@@ -290,9 +266,7 @@
         </div>
       </div>
     </section>
-
-    <!-- ==================== VIEW 2: ĐÁNH GIÁ KHÁCH HÀNG ==================== -->
-    <section class="view" id="view-reviews" aria-label="Đánh giá khách hàng">
+<section class="view" id="view-reviews" aria-label="Đánh giá khách hàng">
       <div class="container section-block">
         <div class="section-head">
           <div>
@@ -302,8 +276,7 @@
         </div>
 
         <div class="reviews-layout">
-          <!-- Left: Summary + Write Review -->
-          <div class="reviews-side">
+<div class="reviews-side">
             <div class="review-summary-card" id="reviewSummaryCard"></div>
 
             <div class="review-form-card">
@@ -336,9 +309,7 @@
               </form>
             </div>
           </div>
-
-          <!-- Right: Reviews Feed -->
-          <div class="reviews-feed-wrap">
+<div class="reviews-feed-wrap">
             <div class="reviews-filter-bar" id="reviewStarFilters">
               <button type="button" class="chip active" data-rv-filter="all">Tất cả</button>
               <button type="button" class="chip" data-rv-filter="5">5 sao</button>
@@ -350,9 +321,7 @@
         </div>
       </div>
     </section>
-
-    <!-- ==================== VIEW 3: ĐƠN CỦA TÔI ==================== -->
-    <section class="view" id="view-orders" aria-label="Đơn hàng của tôi">
+<section class="view" id="view-orders" aria-label="Đơn hàng của tôi">
       <div class="container section-block orders-section">
         <div class="section-head">
           <div>
@@ -376,9 +345,7 @@
         </div>
       </div>
     </section>
-
-    <!-- ==================== VIEW 4: QUẦY BẾP / QUẢN TRỊ ==================== -->
-    <section class="view" id="view-kitchen" aria-label="Bảng điều khiển quầy bếp và quản trị">
+<section class="view" id="view-kitchen" aria-label="Bảng điều khiển quầy bếp và quản trị">
       <div class="container section-block kitchen-section">
         <div class="section-head">
           <div>
@@ -393,25 +360,17 @@
             <button class="btn btn-outline" id="seedDemoBtn" type="button">Tạo đơn mẫu</button>
           </div>
         </div>
-
-        <!-- KPI Summary -->
-        <div class="kpi-grid" id="kitchenKpis"></div>
-
-        <!-- Sub-tabs inside Kitchen / Admin -->
-        <div class="subtab-bar">
+<div class="kpi-grid" id="kitchenKpis"></div>
+<div class="subtab-bar">
           <button class="subtab active" data-kitchen-tab="queue" type="button">Hàng đợi đơn hàng</button>
           <button class="subtab" data-kitchen-tab="inventory" type="button">Thực đơn hàng ngày</button>
           <button class="subtab" data-kitchen-tab="revenue" id="kitchenRevenueTab" type="button" hidden>Doanh thu</button>
           <button class="subtab" data-kitchen-tab="users" id="kitchenUsersTab" type="button" hidden>Quản lý tài khoản</button>
         </div>
-
-        <!-- Tab: Queue -->
-        <div class="kitchen-panel active" id="kitchen-queue">
+<div class="kitchen-panel active" id="kitchen-queue">
           <div class="queue-columns" id="kitchenBoard"></div>
         </div>
-
-        <!-- Tab: Daily Menu & Inventory (Staff + Admin) -->
-        <div class="kitchen-panel" id="kitchen-inventory">
+<div class="kitchen-panel" id="kitchen-inventory">
           <div class="daily-editor-card">
             <div>
               <h3>Thông báo thực đơn hôm nay (<span id="editorDateLabel"></span>)</h3>
@@ -447,9 +406,7 @@
             </table>
           </div>
         </div>
-
-        <!-- Tab: Revenue Analytics (Admin only) -->
-        <div class="kitchen-panel" id="kitchen-revenue">
+<div class="kitchen-panel" id="kitchen-revenue">
           <div class="rev-toolbar">
             <div class="rev-range-chips" id="revRangeChips">
               <button type="button" class="chip" data-rev-range="today">Hôm nay</button>
@@ -491,9 +448,7 @@
             </div>
           </div>
         </div>
-
-        <!-- Tab: Users (Admin only) -->
-        <div class="kitchen-panel" id="kitchen-users">
+<div class="kitchen-panel" id="kitchen-users">
           <div class="topup-requests-card" id="topupRequestsWrap" hidden>
             <div class="topup-req-head">
               <h3>Yêu cầu nạp ví sinh viên chờ duyệt (<span id="topupPendingCount">0</span>)</h3>
@@ -534,9 +489,7 @@
       </div>
     </section>
   </main>
-
-  <!-- Footer -->
-  <footer class="site-footer">
+<footer class="site-footer">
     <div class="container footer-inner">
       <div>
         <div class="footer-brand">CTECH Canteen</div>
@@ -548,9 +501,7 @@
       </div>
     </div>
   </footer>
-
-  <!-- Mobile Floating Cart Bar -->
-  <div class="mobile-cart-bar" id="mobileCartBar" hidden>
+<div class="mobile-cart-bar" id="mobileCartBar" hidden>
     <button class="mobile-cart-btn" id="mobileOpenCartBtn" type="button">
       <span class="mobile-cart-left">
         <span class="mobile-cart-badge" id="mobileCartCount">0</span>
@@ -559,9 +510,7 @@
       <strong id="mobileCartTotal">0đ</strong>
     </button>
   </div>
-
-  <!-- ==================== SLIDE-OVER CART & CHECKOUT DRAWER ==================== -->
-  <div class="backdrop" id="cartBackdrop" hidden></div>
+<div class="backdrop" id="cartBackdrop" hidden></div>
   <aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng và thanh toán" aria-hidden="true">
     <div class="drawer-header">
       <div>
@@ -572,20 +521,15 @@
     </div>
 
     <div class="drawer-body" id="cartDrawerBody">
-      <!-- Empty Cart -->
-      <div class="cart-empty" id="cartEmptyState">
+<div class="cart-empty" id="cartEmptyState">
         <div class="empty-icon" aria-hidden="true">🛒</div>
         <h3>Giỏ hàng đang trống</h3>
         <p>Chọn món ăn căng tin hoặc đồ uống từ Coffee Shop &amp; Cake để bắt đầu đặt nhé!</p>
         <button class="btn btn-primary" id="cartBrowseBtn" type="button">Chọn món ngay</button>
       </div>
-
-      <!-- Populated Cart -->
-      <div id="cartPopulated" hidden>
+<div id="cartPopulated" hidden>
         <div class="cart-items-list" id="cartItemsList"></div>
-
-        <!-- Promo Code Box -->
-        <div class="promo-box">
+<div class="promo-box">
           <div class="promo-input-row">
             <input type="text" id="promoInput" placeholder="Nhập mã giảm giá (vd: CTECH10)" aria-label="Mã giảm giá">
             <button class="btn btn-secondary btn-sm" id="applyPromoBtn" type="button">Áp dụng</button>
@@ -597,9 +541,7 @@
             <button type="button" class="promo-chip" data-promo="CANTEEN5K">CANTEEN5K (-5k)</button>
           </div>
         </div>
-
-        <!-- Checkout Form -->
-        <form class="checkout-form" id="checkoutForm" novalidate>
+<form class="checkout-form" id="checkoutForm" novalidate>
           <h3>1. Thông tin người đặt</h3>
 
           <div class="checkout-auth-banner" id="checkoutAuthBanner">
@@ -648,16 +590,12 @@
               </div>
             </label>
           </div>
-
-          <!-- Hidden sync select for easy logic compatibility -->
-          <select id="deliveryMode" hidden>
+<select id="deliveryMode" hidden>
             <option value="campus" selected>Trong trường</option>
             <option value="outside">Ngoài trường</option>
             <option value="pickup">Tại quầy</option>
           </select>
-
-          <!-- CAMPUS FIELDS (CTECH VR360 Layout) -->
-          <div class="location-box" id="campusLocationBox">
+<div class="location-box" id="campusLocationBox">
             <div class="form-row-2">
               <label class="field">
                 <span>Chọn Tòa / Khu vực <em class="req">*</em></span>
@@ -675,9 +613,7 @@
             </label>
             <div class="room-quick-chips" id="campusRoomChips"></div>
           </div>
-
-          <!-- OUTSIDE FIELDS (Real GPS + Interactive Map Pin + Live Distance Pricing) -->
-          <div class="location-box" id="outsideLocationBox" hidden>
+<div class="location-box" id="outsideLocationBox" hidden>
             <div class="gps-actions-row">
               <button type="button" class="btn btn-primary btn-sm gps-btn" id="getGpsLocationBtn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
@@ -724,9 +660,7 @@
               </label>
             </details>
           </div>
-
-          <!-- PICKUP INFO -->
-          <div class="location-box location-pickup-note" id="pickupLocationBox" hidden>
+<div class="location-box location-pickup-note" id="pickupLocationBox" hidden>
             <span>Nhận trực tiếp tại <strong>Quầy CTECH Canteen — Tầng 1 Tòa N05</strong> (miễn phí giao hàng).</span>
           </div>
 
@@ -783,9 +717,7 @@
       </button>
     </div>
   </aside>
-
-  <!-- ==================== ITEM CUSTOMIZATION MODAL ==================== -->
-  <div class="modal-overlay" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle" hidden>
+<div class="modal-overlay" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle" hidden>
     <div class="modal-card modal-item">
       <button class="modal-close" id="closeItemModalBtn" type="button" aria-label="Đóng">&times;</button>
       <div class="modal-item-hero" id="itemModalImage"></div>
@@ -817,9 +749,7 @@
       </div>
     </div>
   </div>
-
-  <!-- ==================== VIETQR PAYMENT MODAL ==================== -->
-  <div class="modal-overlay" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle" hidden>
+<div class="modal-overlay" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle" hidden>
     <div class="modal-card modal-qr">
       <button class="modal-close" id="closeQrModalBtn" type="button" aria-label="Đóng">&times;</button>
       <div class="qr-header">
@@ -849,9 +779,7 @@
       </div>
     </div>
   </div>
-
-  <!-- ==================== ORDER SUCCESS / TICKET MODAL ==================== -->
-  <div class="modal-overlay" id="ticketModal" role="dialog" aria-modal="true" aria-labelledby="ticketTitle" hidden>
+<div class="modal-overlay" id="ticketModal" role="dialog" aria-modal="true" aria-labelledby="ticketTitle" hidden>
     <div class="modal-card modal-ticket">
       <button class="modal-close" id="closeTicketModalBtn" type="button" aria-label="Đóng">&times;</button>
       <div id="ticketContent"></div>
@@ -861,9 +789,7 @@
       </div>
     </div>
   </div>
-
-  <!-- ==================== REVIEW ORDER MODAL ==================== -->
-  <div class="modal-overlay" id="orderReviewModal" role="dialog" aria-modal="true" aria-labelledby="orderReviewTitle" hidden>
+<div class="modal-overlay" id="orderReviewModal" role="dialog" aria-modal="true" aria-labelledby="orderReviewTitle" hidden>
     <div class="modal-card modal-form">
       <button class="modal-close" id="closeOrderReviewBtn" type="button" aria-label="Đóng">&times;</button>
       <h2 id="orderReviewTitle">Đánh giá đơn hàng</h2>
@@ -891,9 +817,7 @@
       </form>
     </div>
   </div>
-
-  <!-- ==================== ADD NEW DISH / DRINK MODAL (STAFF & ADMIN) ==================== -->
-  <div class="modal-overlay" id="addDishModal" role="dialog" aria-modal="true" aria-labelledby="addDishTitle" hidden>
+<div class="modal-overlay" id="addDishModal" role="dialog" aria-modal="true" aria-labelledby="addDishTitle" hidden>
     <div class="modal-card modal-form">
       <button class="modal-close" id="closeAddDishBtn" type="button" aria-label="Đóng">&times;</button>
       <h2 id="addDishTitle">Đăng món ăn / đồ uống mới</h2>
@@ -978,9 +902,7 @@
       </form>
     </div>
   </div>
-
-  <!-- ==================== AUTH MODAL (LOGIN / REGISTER) ==================== -->
-  <div class="modal-overlay" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+<div class="modal-overlay" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
     <div class="modal-card modal-auth">
       <button class="modal-close" id="closeAuthModalBtn" type="button" aria-label="Đóng">&times;</button>
       <div class="auth-head">
@@ -995,9 +917,7 @@
       </div>
 
       <div class="auth-error-box" id="authErrorBox" hidden></div>
-
-      <!-- Login Form -->
-      <form id="loginForm" class="stack-form" novalidate>
+<form id="loginForm" class="stack-form" novalidate>
         <label class="field">
           <span>Gmail hoặc Số điện thoại <em class="req">*</em></span>
           <input type="text" id="loginIdentifier" placeholder="vd: khachhang@gmail.com hoặc 0900000003" autocomplete="username" required>
@@ -1012,22 +932,13 @@
         <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
 
         <div class="demo-accounts-box">
-          <div class="demo-title">Tài khoản mẫu (bấm để điền nhanh):</div>
-          <div class="demo-pills">
-            <button type="button" class="demo-pill" data-demo-login="admin">Admin</button>
-            <button type="button" class="demo-pill" data-demo-login="staff">Nhân viên nhận đơn</button>
-            <button type="button" class="demo-pill" data-demo-login="customer">Khách hàng</button>
-          </div>
+          <div class="demo-title">Lưu ý bảo mật</div>
           <small class="demo-creds">
-            Admin: <code>admin@gmail.com</code> / <code>Admin@123</code> ·
-            NV: <code>nhanvien@gmail.com</code> / <code>Nhanvien@123</code> ·
-            KH: <code>khachhang@gmail.com</code> / <code>Khach@123</code>
+            Mật khẩu được băm bằng PBKDF2-SHA256 kèm khóa tạm 60 giây khi nhập sai quá 5 lần. Nếu chưa có tài khoản khách hàng, vui lòng chuyển sang tab <strong>Đăng ký khách hàng</strong>.
           </small>
         </div>
       </form>
-
-      <!-- Register Form -->
-      <form id="registerForm" class="stack-form" hidden novalidate>
+<form id="registerForm" class="stack-form" hidden novalidate>
         <label class="field">
           <span>Họ và tên <em class="req">*</em></span>
           <input type="text" id="regName" placeholder="VD: Nguyễn Thị Minh Anh" required>
@@ -1065,9 +976,7 @@
       </form>
     </div>
   </div>
-
-  <!-- ==================== ADMIN CREATE ACCOUNT MODAL ==================== -->
-  <div class="modal-overlay" id="adminCreateUserModal" role="dialog" aria-modal="true" aria-labelledby="adminCreateUserTitle" hidden>
+<div class="modal-overlay" id="adminCreateUserModal" role="dialog" aria-modal="true" aria-labelledby="adminCreateUserTitle" hidden>
     <div class="modal-card modal-form">
       <button class="modal-close" id="closeCreateUserBtn" type="button" aria-label="Đóng">&times;</button>
       <h2 id="adminCreateUserTitle">Tạo tài khoản mới (Admin)</h2>
@@ -1112,9 +1021,7 @@
       </form>
     </div>
   </div>
-
-  <!-- ==================== WALLET TOP-UP MODAL ==================== -->
-  <div class="modal-overlay" id="topupModal" role="dialog" aria-modal="true" aria-labelledby="topupTitle" hidden>
+<div class="modal-overlay" id="topupModal" role="dialog" aria-modal="true" aria-labelledby="topupTitle" hidden>
     <div class="modal-card modal-qr">
       <button class="modal-close" id="closeTopupModalBtn" type="button" aria-label="Đóng">&times;</button>
       <div class="qr-header">
@@ -1143,9 +1050,7 @@
       </div>
     </div>
   </div>
-
-  <!-- ==================== CHANGE PASSWORD MODAL ==================== -->
-  <div class="modal-overlay" id="changePwModal" role="dialog" aria-modal="true" aria-labelledby="changePwTitle" hidden>
+<div class="modal-overlay" id="changePwModal" role="dialog" aria-modal="true" aria-labelledby="changePwTitle" hidden>
     <div class="modal-card modal-form">
       <button class="modal-close" id="closeChangePwBtn" type="button" aria-label="Đóng">&times;</button>
       <h2 id="changePwTitle">Đổi mật khẩu bảo mật</h2>
@@ -1170,9 +1075,7 @@
       </form>
     </div>
   </div>
-
-  <!-- Toast Container -->
-  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="art.js"></script>

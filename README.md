@@ -12,10 +12,10 @@ Website đặt món ăn căng tin & đồ uống **Coffee Shop & Cake** tại **
 - **Báo cáo doanh thu & biểu đồ** + xuất CSV cho Admin.
 - **Đánh giá & chấm sao** từ khách hàng / sinh viên.
 
-## Tài khoản dùng thử (bản demo lưu trên `localStorage`)
-- **Admin:** `admin@gmail.com` / `Admin@123`
-- **Nhân viên nhận đơn:** `nhanvien@gmail.com` / `Nhanvien@123`
-- **Khách hàng:** `khachhang@gmail.com` / `Khach@123`
+## Bảo mật & Cơ sở dữ liệu
+- Mật khẩu được băm bằng `PBKDF2-SHA256` kèm salt ngẫu nhiên và tự khóa 60 giây khi nhập sai 5 lần liên tiếp.
+- Sẵn file schema PostgreSQL + Row Level Security (RLS) tại `supabase/canteen_schema.sql` để kết nối Supabase dùng chung.
+- Không công khai mật khẩu quản trị trên giao diện public; vui lòng đổi mật khẩu ngay sau lần đăng nhập đầu tiên.
 
 ## Chạy cục bộ (Windows)
 ```powershell

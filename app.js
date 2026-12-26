@@ -2151,15 +2151,6 @@
       const isPw = inp.type === 'password';
       inp.type = isPw ? 'text' : 'password'; b.textContent = isPw ? 'Ẩn' : 'Hiện';
     }));
-    $$('[data-demo-login]').forEach(b => b.addEventListener('click', () => {
-      const c = {
-        admin: { id: 'admin@gmail.com', pw: 'Admin@123' },
-        staff: { id: 'nhanvien@gmail.com', pw: 'Nhanvien@123' },
-        customer: { id: 'khachhang@gmail.com', pw: 'Khach@123' }
-      }[b.dataset.demoLogin];
-      if (!c) return;
-      $('#loginIdentifier').value = c.id; $('#loginPassword').value = c.pw; $('#authErrorBox').hidden = true;
-    }));
     $('#regEmail').addEventListener('input', updateRegisterHints);
     $('#regPhone').addEventListener('input', updateRegisterHints);
 
@@ -2300,6 +2291,18 @@
       persistAll();
       closeTopupModal();
       showToast(`Đã gửi yêu cầu nạp ${formatVND(amount)} — chờ Admin duyệt cộng ví!`, 'success');
+    });
+
+    /* Casual deterrent against accidental right-click / F12 view-source (does not replace backend security) */
+    document.addEventListener('contextmenu', e => {
+      if (e.target.closest('input, textarea, select')) return;
+      e.preventDefault();
+    });
+    document.addEventListener('keydown', e => {
+      const k = (e.key || '').toUpperCase();
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')) || (e.ctrlKey && k === 'U')) {
+        e.preventDefault();
+      }
     });
 
     document.addEventListener('keydown', e => {
