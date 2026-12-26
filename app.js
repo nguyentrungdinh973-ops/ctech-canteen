@@ -2320,6 +2320,29 @@
     });
   }
 
+  async function syncFromSupabase() {
+    if (!window.CanteenDB || !window.CanteenDB.isConnected) return;
+    const res = await window.CanteenDB.fetchPublicBootstrap();
+    if (!res || !res.ok) return;
+    if (Array.isArray(res.dishes) && res.dishes.length > 0) {
+      state.dishes = res.dishes;
+      saveStorage(STORAGE_KEYS.dishes, state.dishes);
+    }
+    if (res.dailyNote) {
+      state.dailyNote = res.dailyNote;
+      saveStorage(STORAGE_KEYS.dailyNote, state.dailyNote);
+    }
+    if (Array.isArray(res.reviews) && res.reviews.length > 0) {
+      state.reviews = res.reviews;
+      saveStorage(STORAGE_KEYS.reviews, state.reviews);
+    }
+    renderDailyBanner();
+    renderShowcaseRating();
+    renderMenu();
+    if (state.view === 'reviews') renderReviewsPage();
+    if (state.view === 'kitchen') renderKitchen();
+  }
+
   function init() {
     initLocationSelectors();
     renderSlotControls();
@@ -2331,6 +2354,10 @@
     updateAuthUI();
     updateCartUI();
     bindEvents();
+    syncFromSupabase();
+    if (window.CanteenDB && window.CanteenDB.isConnected) {
+      window.CanteenDB.subscribePublicMenu(() => { syncFromSupabase(); });
+    }
   }
 
   init();

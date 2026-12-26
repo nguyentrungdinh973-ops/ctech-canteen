@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://nominatim.openstreetmap.org; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://nominatim.openstreetmap.org https://aqrqbdccaeynjovicjzi.supabase.co wss://aqrqbdccaeynjovicjzi.supabase.co; base-uri 'self'; form-action 'self';">
   <title>CTECH Canteen — Đặt Đồ Ăn & Đồ Uống Trường Cao Đẳng CTECH</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%232F5D3A'/%3E%3Cpath d='M20 9C16 14 14 19 20 26C26 19 24 14 20 9Z' fill='%23E8A817'/%3E%3Cpath d='M20 26C14 24 10 20 9 15C14 15 18 18 20 26Z' fill='%23F6C84C'/%3E%3Cpath d='M20 26C26 24 30 20 31 15C26 15 22 18 20 26Z' fill='%23F6C84C'/%3E%3Cpath d='M12 28.5C15 29.8 25 29.8 28 28.5' stroke='%23FFF9EE' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <meta name="description" content="Đặt món ăn căng tin & đồ uống Coffee Shop & Cake tại Tầng 1 Tòa N05 Trường Cao đẳng Kỹ thuật – Công nghệ Bách Khoa (CTECH). Giao tận phòng học trong trường và giao ngoài trường theo khoảng cách.">
@@ -1078,6 +1078,8 @@
 <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js" crossorigin=""></script>
+  <script src="supabase-sync.js"></script>
   <script src="art.js"></script>
   <script src="data.js"></script>
   <script src="auth.js"></script>
