@@ -62,6 +62,25 @@
     }[ch]));
   }
 
+  function isSafeImageUrl(url) {
+    const s = String(url || '').trim();
+    if (!s) return false;
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(s)) return true;
+    if (/^assets\/[a-z0-9_./-]+$/i.test(s) && !s.includes('..')) return true;
+    return false;
+  }
+
+  function isSafeHttpsUrl(url) {
+    const s = String(url || '').trim();
+    return /^https:\/\/[^\s"'<>]+$/i.test(s);
+  }
+
+  function sanitizeCsvCell(val) {
+    let s = String(val ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+
   function getTodayLabel() {
     const d = new Date();
     return d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -107,7 +126,7 @@
 
   function renderDishVisual(dishOrArt) {
     if (dishOrArt && typeof dishOrArt === 'object') {
-      if (dishOrArt.customImage) {
+      if (dishOrArt.customImage && isSafeImageUrl(dishOrArt.customImage)) {
         return `<img src="${escapeHTML(dishOrArt.customImage)}" alt="${escapeHTML(dishOrArt.name || '')}">`;
       }
       return renderDishArt(dishOrArt.art || 'com-tam');
@@ -1053,6 +1072,16 @@
       return;
     }
 
+    // Re-validate cart item prices & quantities against catalog to prevent client price tampering
+    state.cart = state.cart.map(it => {
+      const qty = Math.max(1, Math.min(99, Math.floor(Number(it.qty) || 1)));
+      const dish = state.dishes.find(d => d.id === it.dishId);
+      const combo = COMBOS.find(c => `combo_${c.id}` === it.key || c.id === it.dishId);
+      const basePrice = dish ? dish.price : (combo ? combo.price : Math.max(0, Number(it.unitPrice) || 0));
+      const safePrice = Math.max(basePrice, Number(it.unitPrice) || basePrice);
+      return { ...it, qty, unitPrice: safePrice };
+    });
+
     const totals = getCartTotals();
     const currentBal = getActiveWalletBalance();
     if (paymentMethod === 'wallet' && currentBal < totals.total) {
@@ -1155,7 +1184,7 @@
       </div>
       <div class="ticket-info">
         <div class="ticket-info-row"><span>Người đặt</span><strong>${escapeHTML(order.customerName)} · ${escapeHTML(order.customerPhone || '')}</strong></div>
-        <div class="ticket-info-row"><span>Địa điểm giao</span><strong style="text-align:right;max-width:64%;">${escapeHTML(formatOrderLocation(order))}${order.mapsUrl ? ` <a href="${escapeHTML(order.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="link-btn" style="display:block;font-size:0.75rem;">Mở Google Maps →</a>` : ''}</strong></div>
+        <div class="ticket-info-row"><span>Địa điểm giao</span><strong style="text-align:right;max-width:64%;">${escapeHTML(formatOrderLocation(order))}${isSafeHttpsUrl(order.mapsUrl) ? ` <a href="${escapeHTML(order.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="link-btn" style="display:block;font-size:0.75rem;">Mở Google Maps →</a>` : ''}</strong></div>
         <div class="ticket-info-row"><span>Khung giờ</span><strong>${escapeHTML(order.pickupSlot)}</strong></div>
         <div class="ticket-info-row"><span>Thanh toán</span><strong>${escapeHTML(PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod)}</strong></div>
         <div class="ticket-info-row"><span>Trạng thái</span><strong>${escapeHTML(meta.label)}</strong></div>
@@ -1405,7 +1434,7 @@
                 </div>
                 <div class="kitchen-location-badge ${o.deliveryMode === 'outside' ? 'outside' : ''}">
                   ${escapeHTML(formatOrderLocationShort(o))}
-                  ${o.mapsUrl ? `<a href="${escapeHTML(o.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="link-btn" style="display:block;margin-top:3px;font-size:0.72rem;">Chỉ đường Google Maps${o.distanceKm ? ` (~${o.distanceKm.toFixed(1)} km)` : ''} →</a>` : ''}
+                  ${isSafeHttpsUrl(o.mapsUrl) ? `<a href="${escapeHTML(o.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="link-btn" style="display:block;margin-top:3px;font-size:0.72rem;">Chỉ đường Google Maps${o.distanceKm ? ` (~${o.distanceKm.toFixed(1)} km)` : ''} →</a>` : ''}
                 </div>
                 <div class="kitchen-customer">${escapeHTML(o.customerName)} · ${escapeHTML(o.customerPhone || '')}</div>
                 <ul class="kitchen-items">
@@ -1618,7 +1647,7 @@
       o.deliveryFee || 0,
       o.total,
       STATUS_META[o.status]?.label || o.status
-    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    ].map(sanitizeCsvCell).join(','));
     const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -2043,8 +2072,28 @@
     $('#newDishPhotoFile').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) { state.uploadedDishDataUrl = ''; return; }
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        showToast('Chỉ chấp nhận ảnh JPG, PNG hoặc WebP!', 'error');
+        e.target.value = '';
+        state.uploadedDishDataUrl = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('Ảnh tải lên tối đa 2 MB!', 'error');
+        e.target.value = '';
+        state.uploadedDishDataUrl = '';
+        return;
+      }
       const reader = new FileReader();
-      reader.onload = () => { state.uploadedDishDataUrl = reader.result; };
+      reader.onload = () => {
+        if (isSafeImageUrl(reader.result)) {
+          state.uploadedDishDataUrl = reader.result;
+        } else {
+          showToast('File ảnh không hợp lệ!', 'error');
+          state.uploadedDishDataUrl = '';
+        }
+      };
       reader.readAsDataURL(file);
     });
     const closeAddDish = () => { $('#addDishModal').hidden = true; state.uploadedDishDataUrl = ''; document.body.style.overflow = ''; };
@@ -2114,9 +2163,9 @@
     $('#regEmail').addEventListener('input', updateRegisterHints);
     $('#regPhone').addEventListener('input', updateRegisterHints);
 
-    $('#loginForm').addEventListener('submit', e => {
+    $('#loginForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const res = CanteenAuth.loginUser({ identifier: $('#loginIdentifier').value, password: $('#loginPassword').value });
+      const res = await CanteenAuth.loginUser({ identifier: $('#loginIdentifier').value, password: $('#loginPassword').value });
       if (!res.ok) { showAuthError(res.message); return; }
       state.currentUser = res.user; updateAuthUI(); updateCartUI(); closeAuthModal(); $('#loginForm').reset();
       showToast(`Xin chào ${res.user.name} (${CanteenAuth.ROLE_META[res.user.role].label})!`, 'success');
@@ -2126,9 +2175,9 @@
       else if (canAccessKitchen()) switchView('kitchen');
     });
 
-    $('#registerForm').addEventListener('submit', e => {
+    $('#registerForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const res = CanteenAuth.registerUser({
+      const res = await CanteenAuth.registerUser({
         name: $('#regName').value, email: $('#regEmail').value, phone: $('#regPhone').value,
         studentCode: $('#regStudentCode').value, password: $('#regPassword').value,
         confirmPassword: $('#regConfirmPassword').value, role: 'customer', autoLogin: true
@@ -2140,6 +2189,32 @@
       const p = state.pendingActionAfterLogin; state.pendingActionAfterLogin = null;
       if (p === 'openCart') openCart();
       else if (p === 'orders') switchView('orders');
+    });
+
+    // Change Password modal
+    const closeChangePw = () => { $('#changePwModal').hidden = true; $('#changePwError').hidden = true; $('#changePwForm').reset(); document.body.style.overflow = ''; };
+    $('#ddChangePwBtn').addEventListener('click', () => {
+      if (!state.currentUser) return;
+      $('#accountDropdown').hidden = true;
+      $('#changePwError').hidden = true;
+      $('#changePwModal').hidden = false;
+      document.body.style.overflow = 'hidden';
+    });
+    $('#closeChangePwBtn').addEventListener('click', closeChangePw);
+    $('#cancelChangePwBtn').addEventListener('click', closeChangePw);
+    $('#changePwModal').addEventListener('click', e => { if (e.target === $('#changePwModal')) closeChangePw(); });
+    $('#changePwForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!state.currentUser) return;
+      const res = await CanteenAuth.changePassword(
+        state.currentUser.id,
+        $('#cpOldPassword').value,
+        $('#cpNewPassword').value,
+        $('#cpConfirmPassword').value
+      );
+      if (!res.ok) { showAuthError(res.message, 'changePwError'); return; }
+      closeChangePw();
+      showToast('Đổi mật khẩu thành công! (đã mã hóa PBKDF2-SHA256)', 'success');
     });
 
     $('#accountMenuBtn').addEventListener('click', e => {
@@ -2170,10 +2245,10 @@
     $('#openCreateUserBtn').addEventListener('click', () => { $('#adminCreateUserModal').hidden = false; document.body.style.overflow = 'hidden'; });
     $('#closeCreateUserBtn').addEventListener('click', closeCreateUser);
     $('#cancelCreateUserBtn').addEventListener('click', closeCreateUser);
-    $('#adminCreateUserForm').addEventListener('submit', e => {
+    $('#adminCreateUserForm').addEventListener('submit', async e => {
       e.preventDefault();
       if (!isAdmin()) return;
-      const res = CanteenAuth.registerUser({
+      const res = await CanteenAuth.registerUser({
         name: $('#adminNewName').value, email: $('#adminNewEmail').value, phone: $('#adminNewPhone').value,
         studentCode: $('#adminNewCode').value, password: $('#adminNewPassword').value,
         role: $('#adminNewRole').value, autoLogin: false
@@ -2207,8 +2282,11 @@
     });
     $('#submitTopupReqBtn').addEventListener('click', () => {
       if (!state.currentUser) return;
-      const amount = Number($('#topupAmountInput').value || 0);
-      if (amount < 10000) { showToast('Số tiền nạp tối thiểu 10.000đ', 'error'); return; }
+      const amount = Math.floor(Number($('#topupAmountInput').value || 0));
+      if (!Number.isFinite(amount) || amount < 10000 || amount > 5000000) {
+        showToast('Số tiền nạp phải từ 10.000đ đến 5.000.000đ', 'error');
+        return;
+      }
       state.topupRequests.unshift({
         id: `tp_${Date.now()}`,
         userId: state.currentUser.id,
@@ -2227,6 +2305,7 @@
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if (!$('#authModal').hidden) closeAuthModal();
+      else if (!$('#changePwModal').hidden) closeChangePw();
       else if (!$('#topupModal').hidden) closeTopupModal();
       else if (!$('#adminCreateUserModal').hidden) closeCreateUser();
       else if (!$('#orderReviewModal').hidden) closeOrderReviewModal();

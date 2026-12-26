@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://nominatim.openstreetmap.org; base-uri 'self'; form-action 'self';">
   <title>CTECH Canteen — Đặt Đồ Ăn & Đồ Uống Trường Cao Đẳng CTECH</title>
   <meta name="description" content="Đặt món ăn căng tin & đồ uống Coffee Shop & Cake tại Tầng 1 Tòa N05 Trường Cao đẳng Kỹ thuật – Công nghệ Bách Khoa (CTECH). Giao tận phòng học trong trường và giao ngoài trường theo khoảng cách.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,6 +82,7 @@
             <button type="button" class="account-dd-item" id="ddGoKitchenBtn" hidden>Quầy bếp / Quản trị</button>
             <button type="button" class="account-dd-item" id="ddGoRevenueBtn" hidden>Báo cáo doanh thu</button>
             <button type="button" class="account-dd-item" id="ddGoUsersBtn" hidden>Quản lý tài khoản</button>
+            <button type="button" class="account-dd-item" id="ddChangePwBtn">Đổi mật khẩu</button>
             <div class="account-dd-sep"></div>
             <button type="button" class="account-dd-item danger" id="logoutBtn">Đăng xuất</button>
           </div>
@@ -1049,7 +1052,7 @@
           <label class="field">
             <span>Mật khẩu <em class="req">*</em></span>
             <div class="pw-wrap">
-              <input type="password" id="regPassword" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" required>
+              <input type="password" id="regPassword" placeholder="≥8 ký tự, Hoa, thường, số" autocomplete="new-password" required>
               <button type="button" class="pw-toggle" data-toggle-pw="regPassword">Hiện</button>
             </div>
           </label>
@@ -1100,7 +1103,7 @@
         </div>
         <label class="field">
           <span>Mật khẩu khởi tạo <em class="req">*</em></span>
-          <input type="password" id="adminNewPassword" placeholder="Tối thiểu 6 ký tự" required>
+          <input type="password" id="adminNewPassword" placeholder="≥8 ký tự, gồm chữ HOA, thường & số" required>
         </label>
         <div class="form-actions">
           <button type="button" class="btn btn-outline" id="cancelCreateUserBtn">Hủy</button>
@@ -1138,6 +1141,33 @@
         <button type="button" class="btn btn-outline" id="cancelTopupBtn">Hủy</button>
         <button type="button" class="btn btn-primary" id="submitTopupReqBtn">Gửi yêu cầu nạp ví</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHANGE PASSWORD MODAL ==================== -->
+  <div class="modal-overlay" id="changePwModal" role="dialog" aria-modal="true" aria-labelledby="changePwTitle" hidden>
+    <div class="modal-card modal-form">
+      <button class="modal-close" id="closeChangePwBtn" type="button" aria-label="Đóng">&times;</button>
+      <h2 id="changePwTitle">Đổi mật khẩu bảo mật</h2>
+      <div class="auth-error-box" id="changePwError" hidden></div>
+      <form id="changePwForm" class="stack-form" novalidate>
+        <label class="field">
+          <span>Mật khẩu hiện tại <em class="req">*</em></span>
+          <input type="password" id="cpOldPassword" autocomplete="current-password" required>
+        </label>
+        <label class="field">
+          <span>Mật khẩu mới <em class="req">*</em></span>
+          <input type="password" id="cpNewPassword" placeholder="≥8 ký tự, gồm chữ HOA, thường & số" autocomplete="new-password" required>
+        </label>
+        <label class="field">
+          <span>Nhập lại mật khẩu mới <em class="req">*</em></span>
+          <input type="password" id="cpConfirmPassword" autocomplete="new-password" required>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="cancelChangePwBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
+        </div>
+      </form>
     </div>
   </div>
 
