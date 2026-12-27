@@ -205,6 +205,8 @@
     search: '',
     sort: 'popular',
     selectedSlotId: 'now',
+    customSlotTime: '',
+    openStatus: { mode: null, date: null },
     appliedPromo: null,
     dishes: loadStorage(STORAGE_KEYS.dishes, INITIAL_DISHES),
     cart: loadStorage(STORAGE_KEYS.cart, []),
@@ -228,6 +230,8 @@
     modalQty: 1,
     pendingQROrder: null,
     pendingActionAfterLogin: null,
+    phoneNextAction: null,
+    typedPhone: '',
     currentUser: CanteenAuth.getCurrentUser(),
     uploadedDishDataUrl: '',
     trayTierId: 's324',
@@ -528,14 +532,20 @@
       revTab.hidden = true;
       usersTab.hidden = true;
       $('#checkoutAuthBanner').hidden = false;
+      $('#checkoutPhoneBanner').hidden = true;
       $('#reviewAuthBanner').hidden = false;
-      if (state.view === 'kitchen') switchView('menu');
+      $('#navHomeTab').hidden = false;
+      if (state.view === 'kitchen') switchView('home');
       return;
     }
 
+    // The intro page is only for visitors; signed-in people always land on the food
+    $('#navHomeTab').hidden = true;
+    if (state.view === 'home') switchView('menu');
     openAuthBtn.hidden = true;
     accountWrap.hidden = false;
     $('#checkoutAuthBanner').hidden = true;
+    $('#checkoutPhoneBanner').hidden = Boolean(user.phone);
     $('#reviewAuthBanner').hidden = true;
 
     const meta = CanteenAuth.ROLE_META[user.role] || CanteenAuth.ROLE_META.customer;
@@ -548,7 +558,8 @@
     ddRole.textContent = meta.label;
     ddRole.className = `role-badge ${meta.badgeClass}`;
     $('#ddUserEmail').textContent = user.email;
-    $('#ddUserPhone').textContent = `SĐT: ${user.phone}`;
+    $('#ddUserPhone').textContent = user.phone ? `SĐT: ${user.phone}` : 'Chưa có số điện thoại';
+    $('#ddChangePwBtn').hidden = !CanteenAuth.hasPasswordLogin();
     const bal = getActiveWalletBalance();
     $('#ddWalletBalance').textContent = formatVND(bal);
 
@@ -595,14 +606,15 @@
   }
 
   function switchView(viewName) {
+    if (viewName === 'home' && state.currentUser) viewName = 'menu';
     if (viewName === 'orders' && !state.currentUser) {
       state.pendingActionAfterLogin = 'orders';
-      openAuthModal('login', 'Đăng nhập để xem đơn của bạn');
+      openAuthModal('Đăng nhập để xem đơn của bạn');
       return;
     }
     if (viewName === 'kitchen' && !canAccessKitchen()) {
       showToast('Chỉ Nhân viên nhận đơn hoặc Admin mới vào được mục này', 'error');
-      openAuthModal('login', 'Đăng nhập quyền Nhân viên / Admin');
+      openAuthModal('Đăng nhập quyền Nhân viên / Admin');
       return;
     }
     state.view = viewName;
@@ -706,24 +718,152 @@
   }
 
   /* ---------- Slots, Daily Banner & Combos ---------- */
+  // Staff can open or close the canteen for today only; any other day follows the schedule
+  function getOpenOverride() {
+    return state.openStatus.date === getLocalIsoDate(0) ? state.openStatus.mode : null;
+  }
+
+  function isOpenNow() {
+    const override = getOpenOverride();
+    if (override) return override === 'open';
+    return isOpenDay(0) && getClock() >= OPENING_HOURS.open && getClock() < OPENING_HOURS.close;
+  }
+
+  function isOpenDay(offsetDays) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return OPENING_HOURS.days.includes(d.getDay());
+  }
+
+  function getClock() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  // Days until the canteen can next serve: 0 = later today, otherwise the next open day
+  function getServiceOffset() {
+    const override = getOpenOverride();
+    if (override === 'open' || (!override && isOpenDay(0) && getClock() < OPENING_HOURS.close)) return 0;
+    let offset = 1;
+    while (!isOpenDay(offset)) offset++;
+    return offset;
+  }
+
+  function getDayLabel(offset) {
+    if (offset === 0) return 'Hôm nay';
+    if (offset === 1) return `Ngày mai (${getShortDate(1)})`;
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.toLocaleDateString('vi-VN', { weekday: 'long' })} (${getShortDate(offset)})`;
+  }
+
+  // The day this cart will be served: trays ordered for tomorrow keep their own day
+  function getCartServiceOffset() {
+    return state.cart.length && state.cart.every(isTomorrowItem) ? 1 : getServiceOffset();
+  }
+
+  // Returns why a slot cannot be used on that day, or '' when it is fine
+  function getSlotIssue(slotId, offset) {
+    const { open, close } = OPENING_HOURS;
+    if (!slotId) return 'Vui lòng chọn giờ giao / nhận';
+    if (slotId === 'now') {
+      if (offset > 0) return `Đơn này giao ${getDayLabel(offset).toLowerCase()}, vui lòng chọn giờ giao / nhận`;
+      return isOpenNow() ? '' : `Căng tin mở cửa lúc ${open}, vui lòng chọn giờ giao / nhận`;
+    }
+    const time = slotId === 'custom' ? state.customSlotTime : slotId;
+    if (!time) return 'Vui lòng nhập giờ bạn muốn giao / nhận';
+    if (time < open || time > close) return `Căng tin chỉ giao trong giờ mở cửa ${open} – ${close}`;
+    if (offset === 0 && time <= getClock()) return `${time} hôm nay đã qua, vui lòng chọn giờ khác`;
+    return '';
+  }
+
+  function getSlotLabel(slotId, offset) {
+    const label = slotId === 'custom' ? `Giờ hẹn ${state.customSlotTime}` : PICKUP_SLOTS.find(s => s.id === slotId).label;
+    return offset === 0 ? label : `${getDayLabel(offset)} · ${label}`;
+  }
+
   function renderSlotControls() {
-    $('#heroSlotPills').innerHTML = PICKUP_SLOTS.map(slot => `
-      <button type="button" class="slot-pill ${state.selectedSlotId === slot.id ? 'active' : ''}" data-slot-id="${slot.id}">
+    const { open, close, daysLabel } = OPENING_HOURS;
+    const offset = getCartServiceOffset();
+    const isCustom = state.selectedSlotId === 'custom';
+    const slots = PICKUP_SLOTS.map(s => ({ ...s, issue: getSlotIssue(s.id, offset) }));
+    const selected = isCustom || slots.some(s => s.id === state.selectedSlotId && !s.issue) ? state.selectedSlotId : '';
+    slots.push({ id: 'custom', label: 'Giờ khác (tự nhập)', issue: '' });
+
+    $('#heroSlotPills').innerHTML = slots.map(slot => `
+      <button type="button" class="slot-pill ${selected === slot.id ? 'active' : ''}" data-slot-id="${slot.id}" ${slot.issue ? 'disabled' : ''}>
         ${escapeHTML(slot.label)}
       </button>
     `).join('');
 
-    $('#pickupSlotSelect').innerHTML = PICKUP_SLOTS.map(slot =>
-      `<option value="${slot.id}" ${state.selectedSlotId === slot.id ? 'selected' : ''}>${escapeHTML(slot.label)}</option>`
+    $('#pickupSlotSelect').innerHTML = '<option value="">Chọn giờ giao / nhận</option>' + slots.map(slot =>
+      `<option value="${slot.id}" ${slot.issue ? 'disabled' : ''}>${escapeHTML(slot.label)}</option>`
     ).join('');
+    $('#pickupSlotSelect').value = selected;
+
+    const issue = isCustom && state.customSlotTime ? getSlotIssue('custom', offset) : '';
+    const closedToday = getOpenOverride() === 'closed' ? 'Hôm nay căng tin nghỉ. ' : '';
+    const hint = issue || `${closedToday}Căng tin mở ${open} – ${close}, ${daysLabel}.${offset > 0 ? ` Đơn này sẽ giao ${getDayLabel(offset).toLowerCase()}.` : ''}`;
+    ['#heroSlotHint', '#pickupSlotHint'].forEach(id => {
+      $(id).textContent = hint;
+      $(id).classList.toggle('error', Boolean(issue));
+    });
+    $('#heroSlotTimeWrap').hidden = !isCustom;
+    $('#pickupTimeWrap').hidden = !isCustom;
+    ['#heroSlotTime', '#pickupTimeInput'].forEach(id => {
+      const input = $(id);
+      input.min = open;
+      input.max = close;
+      // Leave the box being typed in alone: a half-entered time reads as empty
+      if (document.activeElement !== input) input.value = state.customSlotTime;
+    });
+
+    $('#heroOpenStatus').textContent = `${isOpenNow() ? '● Đang mở cửa' : '○ Đang đóng cửa'} · ${open} – ${close} · ${daysLabel} · Tầng 1 Tòa N05`;
 
     $$('.slot-pill').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.selectedSlotId = btn.dataset.slotId;
-        renderSlotControls();
-        showToast(`Đã chọn khung giờ: ${PICKUP_SLOTS.find(s => s.id === state.selectedSlotId).label}`);
+        selectSlot(btn.dataset.slotId);
+        if (state.selectedSlotId === 'custom') $('#heroSlotTime').focus();
+        else showToast(`Đã chọn: ${getSlotLabel(state.selectedSlotId, getCartServiceOffset())}`);
       });
     });
+  }
+
+  function renderOpenStatusCard() {
+    const override = getOpenOverride();
+    $('#openStatusTitle').textContent = isOpenNow() ? '● Căng tin đang mở cửa' : '○ Căng tin đang đóng cửa';
+    $('#openStatusNote').textContent = override
+      ? `Đã chỉnh tay cho hôm nay (${getShortDate(0)}). Ngày mai tự về theo lịch.`
+      : `Theo lịch ${OPENING_HOURS.open} – ${OPENING_HOURS.close}, ${OPENING_HOURS.daysLabel}.`;
+    $$('[data-open-mode]').forEach(b => {
+      const active = b.dataset.openMode === (override || '');
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active);
+    });
+  }
+
+  function applyOpenStatus(openStatus) {
+    const before = getServiceOffset();
+    state.openStatus = openStatus;
+    // Opening or closing today moves which day trays can be ordered for
+    if (getServiceOffset() !== before) {
+      state.trayForDate = getServiceOffset() === 0 ? 'today' : 'tomorrow';
+      renderTrayBuilder();
+    }
+    renderSlotControls();
+    renderOpenStatusCard();
+  }
+
+  function selectSlot(slotId) {
+    state.selectedSlotId = slotId;
+    renderSlotControls();
+  }
+
+  // Trays are cooked for one fixed day, so that day has to be an open one
+  function getTrayDayIssue(forTomorrow) {
+    if (forTomorrow) return isOpenDay(1) ? '' : `Ngày mai (${getShortDate(1)}) căng tin nghỉ, chưa đặt trước khay cơm được`;
+    if (getServiceOffset() === 0) return '';
+    return `Hôm nay căng tin đã nghỉ${isOpenDay(1) ? ', hãy chọn "Đặt cơm cho ngày mai"' : ', chưa đặt khay cơm được'}`;
   }
 
   function renderDailyBanner() {
@@ -850,6 +990,7 @@
   }
 
   function renderMenu() {
+    renderFeatured();
     const list = getFilteredDishes();
     const grid = $('#menuGrid');
     const empty = $('#menuEmptyState');
@@ -865,38 +1006,49 @@
     }
     empty.hidden = true;
 
-    grid.innerHTML = list.map(d => {
-      const rStats = getDishRatingStats(d.id);
-      return `
-        <article class="dish-card ${d.inStock ? '' : 'sold-out'}" data-dish-id="${d.id}">
-          <div class="dish-media">
-            ${renderDishVisual(d)}
-            <div class="dish-badges">
-              ${d.isDailySpecial ? '<span class="badge badge-hot">Hôm nay</span>' : ''}
-              ${(d.badges || []).filter(b => b.text !== 'Hôm nay').slice(0, 1).map(b => `<span class="badge badge-${b.type}">${escapeHTML(b.text)}</span>`).join('')}
-            </div>
-            <span class="dish-rating"><span class="star">★</span> ${rStats.avg.toFixed(1)}</span>
-            ${d.inStock ? '' : '<div class="soldout-overlay"><span>Hết hàng</span></div>'}
+    renderDishCards(grid, list);
+  }
+
+  function renderFeatured() {
+    const top = state.dishes.filter(d => d.inStock).sort((a, b) => (b.orders || 0) - (a.orders || 0));
+    renderDishCards($('#featuredGrid'), top.slice(0, 4));
+  }
+
+  function dishCardHTML(d) {
+    const rStats = getDishRatingStats(d.id);
+    return `
+      <article class="dish-card ${d.inStock ? '' : 'sold-out'}" data-dish-id="${d.id}">
+        <div class="dish-media">
+          ${renderDishVisual(d)}
+          <div class="dish-badges">
+            ${d.isDailySpecial ? '<span class="badge badge-hot">Hôm nay</span>' : ''}
+            ${(d.badges || []).filter(b => b.text !== 'Hôm nay').slice(0, 1).map(b => `<span class="badge badge-${b.type}">${escapeHTML(b.text)}</span>`).join('')}
           </div>
-          <div class="dish-body">
-            <div class="dish-meta-row">
-              <span>${escapeHTML(getStallName(d.stall, true))}</span>
-              ${d.group === 'drink'
-                ? `<span class="dish-stock-pill ${!d.inStock ? 'empty' : (getDishStockQty(d) <= 5 ? 'low' : '')}">${d.inStock ? `Còn ${getDishStockQty(d)} ly` : 'Hết hàng'}</span>`
-                : `<span class="dish-stock-pill ${d.inStock ? '' : 'empty'}">${d.inStock ? 'Còn hàng' : 'Hết hàng'}</span>`}
-            </div>
-            <h3 class="dish-name">${escapeHTML(d.name)}</h3>
-            <p class="dish-desc">${escapeHTML(d.desc)}</p>
-            <div class="dish-footer">
-              <span class="dish-price">${formatVND(d.price)}</span>
-              <button type="button" class="dish-add-btn" ${d.inStock ? '' : 'disabled'}>
-                ${d.inStock ? '+ Chọn món' : 'Hết hàng'}
-              </button>
-            </div>
+          <span class="dish-rating"><span class="star">★</span> ${rStats.avg.toFixed(1)}</span>
+          ${d.inStock ? '' : '<div class="soldout-overlay"><span>Hết hàng</span></div>'}
+        </div>
+        <div class="dish-body">
+          <div class="dish-meta-row">
+            <span>${escapeHTML(getStallName(d.stall, true))}</span>
+            ${d.group === 'drink'
+              ? `<span class="dish-stock-pill ${!d.inStock ? 'empty' : (getDishStockQty(d) <= 5 ? 'low' : '')}">${d.inStock ? `Còn ${getDishStockQty(d)} ly` : 'Hết hàng'}</span>`
+              : `<span class="dish-stock-pill ${d.inStock ? '' : 'empty'}">${d.inStock ? 'Còn hàng' : 'Hết hàng'}</span>`}
           </div>
-        </article>
-      `;
-    }).join('');
+          <h3 class="dish-name">${escapeHTML(d.name)}</h3>
+          <p class="dish-desc">${escapeHTML(d.desc)}</p>
+          <div class="dish-footer">
+            <span class="dish-price">${formatVND(d.price)}</span>
+            <button type="button" class="dish-add-btn" ${d.inStock ? '' : 'disabled'}>
+              ${d.inStock ? '+ Chọn món' : 'Hết hàng'}
+            </button>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderDishCards(grid, list) {
+    grid.innerHTML = list.map(dishCardHTML).join('');
 
     $$('.dish-card', grid).forEach(card => {
       card.addEventListener('click', () => {
@@ -1023,6 +1175,7 @@
   }
 
   function updateCartUI() {
+    renderSlotControls(); // the serving day depends on what is in the cart and on the clock
     const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
     const { subtotal, discount, promoCode, deliveryFee, deliveryLabel, total } = getCartTotals();
 
@@ -1102,7 +1255,8 @@
   function openCart() {
     if (state.currentUser) {
       $('#customerName').value = state.currentUser.name || state.profile.name || '';
-      $('#customerPhone').value = state.currentUser.phone || state.profile.phone || '';
+      // Never fall back to state.profile here: on a shared device it may hold someone else's number
+      $('#customerPhone').value = state.currentUser.phone;
       $('#customerCode').value = state.currentUser.studentCode || state.profile.code || '';
     } else {
       if (state.profile.name) $('#customerName').value = state.profile.name;
@@ -1111,6 +1265,8 @@
     }
     syncDeliveryModeUI();
     updateCartUI();
+    // A phone left in a pocket may have missed the live update
+    window.CanteenDB.fetchOpenStatus().then(status => { if (status) applyOpenStatus(status); });
     $('#cartBackdrop').hidden = false;
     $('#cartDrawer').classList.add('open');
     $('#cartDrawer').setAttribute('aria-hidden', 'false');
@@ -1149,16 +1305,110 @@
     showToast(`Áp dụng mã ${code} thành công!`, 'success');
   }
 
+  /* ---------- Checkout Draft (survives the full-page redirect to Google) ---------- */
+  const CHECKOUT_DRAFT_KEY = 'ctech_checkout_draft';
+  const CHECKOUT_DRAFT_FIELDS = ['deliveryMode', 'campusBuildingSelect', 'campusFloorSelect', 'campusRoomInput', 'outsideAddressInput', 'outsideShipSelect', 'orderNote'];
+
+  function saveCheckoutDraft() {
+    const phone = $('#customerPhone').value.trim();
+    const draft = {
+      fields: CHECKOUT_DRAFT_FIELDS.map(id => $(`#${id}`).value),
+      slot: state.selectedSlotId,
+      slotTime: state.customSlotTime,
+      payment: $('input[name="paymentMethod"]:checked').value,
+      promo: state.appliedPromo,
+      coords: state.customerCoords,
+      // Guests see the last number used on this device; carry over only one they typed themselves
+      phone: phone === state.profile.phone ? '' : phone
+    };
+    try { sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft)); } catch { /* ignore */ }
+  }
+
+  function takeCheckoutDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(CHECKOUT_DRAFT_KEY));
+      sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+      return draft;
+    } catch {
+      return null;
+    }
+  }
+
+  function restoreCheckoutDraft() {
+    const draft = takeCheckoutDraft();
+    if (!draft) return;
+    CHECKOUT_DRAFT_FIELDS.forEach((id, i) => {
+      $(`#${id}`).value = draft.fields[i];
+      if (id === 'campusBuildingSelect') updateBuildingFloorsAndHints(draft.fields[i]); // fills the floor list
+    });
+    state.selectedSlotId = draft.slot;
+    state.customSlotTime = draft.slotTime;
+    renderSlotControls();
+    $(`input[name="paymentMethod"][value="${draft.payment}"]`).checked = true;
+    state.appliedPromo = draft.promo;
+    $('#promoInput').value = draft.promo || '';
+    if (draft.coords) setCustomerPin(draft.coords.lat, draft.coords.lng);
+    state.typedPhone = draft.phone;
+  }
+
+  /* ---------- Phone Number (required before ordering) ---------- */
+  function openPhoneModal(nextAction = null, prefill = '') {
+    state.phoneNextAction = nextAction;
+    $('#phoneInput').value = prefill || state.currentUser.phone;
+    $('#phoneError').hidden = true;
+    $('#phoneModal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#phoneInput').focus();
+  }
+
+  function closePhoneModal() {
+    state.phoneNextAction = null;
+    $('#phoneModal').hidden = true;
+    if (!$('#cartDrawer').classList.contains('open')) document.body.style.overflow = '';
+  }
+
+  async function savePhone(phone) {
+    const res = await CanteenAuth.updatePhone(phone);
+    if (!res.ok) return res;
+    state.currentUser = res.user;
+    $('#customerPhone').value = res.user.phone;
+    updateAuthUI();
+    return res;
+  }
+
+  // Saves the number already typed at checkout, or asks for one
+  async function ensurePhoneBeforeOrder() {
+    const typed = $('#customerPhone').value.trim();
+    if (!CanteenAuth.isValidPhone(typed)) { openPhoneModal('placeOrder', typed); return false; }
+    const btn = $('#placeOrderBtn');
+    btn.disabled = true;
+    const res = await savePhone(typed);
+    btn.disabled = false;
+    if (!res.ok) {
+      openPhoneModal('placeOrder', typed);
+      showAuthError(res.message, 'phoneError');
+    }
+    return res.ok;
+  }
+
+  function runPendingAction(action) {
+    if (action === 'openCart') openCart();
+    else if (action === 'placeOrder') handlePlaceOrder();
+    else if (action === 'topup') openTopupModal();
+    else if (action === 'orders') switchView('orders');
+  }
+
   /* ---------- Place Order (Atomic via Supabase RPC) ---------- */
   async function handlePlaceOrder() {
     if (!state.cart.length) return;
     if (!state.currentUser) {
       closeCart();
       state.pendingActionAfterLogin = 'openCart';
-      openAuthModal('login', 'Đăng nhập hoặc đăng ký để đặt đơn');
+      openAuthModal('Đăng nhập để đặt đơn');
       showToast('Vui lòng đăng nhập trước khi đặt đơn nhé!', 'error');
       return;
     }
+    if (!state.currentUser.phone && !(await ensurePhoneBeforeOrder())) return;
 
     const customerName = $('#customerName').value.trim();
     const customerPhone = CanteenAuth.normalizePhone($('#customerPhone').value);
@@ -1169,7 +1419,6 @@
     const room = $('#campusRoomInput').value.trim();
     const outsideAddress = $('#outsideAddressInput').value.trim();
     const shipTier = $('#outsideShipSelect').value;
-    const slotObj = PICKUP_SLOTS.find(s => s.id === $('#pickupSlotSelect').value) || PICKUP_SLOTS[0];
     const paymentMethod = $('input[name="paymentMethod"]:checked').value;
     const note = $('#orderNote').value.trim();
 
@@ -1183,6 +1432,16 @@
     if (deliveryMode === 'outside' && outsideAddress.length < 6) {
       showToast('Vui lòng nhập đầy đủ địa chỉ giao hàng ngoài trường', 'error');
       $('#outsideAddressInput').focus();
+      return;
+    }
+    const trayIssue = state.cart.filter(i => i.isTray).map(i => getTrayDayIssue(isTomorrowItem(i))).find(Boolean);
+    if (trayIssue) { showToast(trayIssue, 'error'); return; }
+    const serviceOffset = getCartServiceOffset();
+    const slotIssue = getSlotIssue(state.selectedSlotId, serviceOffset);
+    if (slotIssue) {
+      renderSlotControls();
+      showToast(slotIssue, 'error');
+      $(state.selectedSlotId === 'custom' ? '#pickupTimeInput' : '#pickupSlotSelect').focus();
       return;
     }
 
@@ -1201,7 +1460,6 @@
 
     const hasTomorrowItem = state.cart.some(isTomorrowItem);
     const tomorrowShort = getShortDate(1);
-    const allTomorrow = hasTomorrowItem && state.cart.every(isTomorrowItem);
 
     const payload = {
       customer_name: customerName,
@@ -1220,7 +1478,7 @@
       for_date: hasTomorrowItem ? 'tomorrow' : 'today',
       for_date_iso: hasTomorrowItem ? getLocalIsoDate(1) : getLocalIsoDate(0),
       for_date_label: hasTomorrowItem ? tomorrowShort : getShortDate(0),
-      pickup_slot: allTomorrow ? `Ngày mai (${tomorrowShort}) · ${slotObj.label}` : slotObj.label,
+      pickup_slot: getSlotLabel(state.selectedSlotId, serviceOffset),
       payment_method: paymentMethod,
       promo_code: totals.promoCode,
       note,
@@ -1424,6 +1682,13 @@
     $(labelSel).textContent = STAR_LABELS[starVal] || `${starVal} / 5`;
   }
 
+  // Customers confirm their own delivery; staff close any order through the staff status update
+  function completeOrder(code) {
+    return canAccessKitchen()
+      ? window.CanteenDB.updateOrderStatusCloud(code, 'completed')
+      : window.CanteenDB.confirmOrderReceivedCloud(code);
+  }
+
   /* ---------- Orders View ---------- */
   function renderOrders() {
     const base = getVisibleOrders();
@@ -1492,7 +1757,7 @@
 
     $$('[data-complete-order]', wrap).forEach(b => b.addEventListener('click', async () => {
       const code = b.dataset.completeOrder;
-      const res = await window.CanteenDB.confirmOrderReceivedCloud(code);
+      const res = await completeOrder(code);
       if (!res.ok) { showToast(res.message || 'Không cập nhật được đơn hàng', 'error'); return; }
       const o = state.orders.find(x => x.code === code);
       if (o) o.status = 'completed';
@@ -1529,6 +1794,7 @@
 
   /* ---------- Kitchen & Daily Menu Management ---------- */
   function renderKitchen() {
+    renderOpenStatusCard();
     const revenue = state.orders.reduce((s, o) => s + o.total, 0);
     const pendingCount = state.orders.filter(o => o.status === 'pending').length;
     const preparingCount = state.orders.filter(o => o.status === 'preparing').length;
@@ -1602,7 +1868,7 @@
     $$('[data-complete-now]').forEach(btn => btn.addEventListener('click', async () => {
       const order = state.orders.find(o => o.code === btn.dataset.completeNow);
       if (!order) return;
-      const res = await window.CanteenDB.confirmOrderReceivedCloud(order.code);
+      const res = await completeOrder(order.code);
       if (!res.ok) { showToast(res.message || 'Không hoàn thành được đơn', 'error'); return; }
       order.status = 'completed';
       persistAll(); updateCartUI(); renderKitchen();
@@ -1922,9 +2188,11 @@
   /* ---------- Wallet Top-Up Modal & Admin Approval ---------- */
   function openTopupModal() {
     if (!state.currentUser) {
-      openAuthModal('login', 'Đăng nhập để nạp tiền ví');
+      openAuthModal('Đăng nhập để nạp tiền ví');
       return;
     }
+    // Admin matches the bank transfer by the phone number in its note
+    if (!state.currentUser.phone) { openPhoneModal('topup'); return; }
     const bal = getActiveWalletBalance();
     $('#topupCurrentBalance').textContent = formatVND(bal);
     const amt = Number($('#topupAmountInput').value || 50000);
@@ -2010,7 +2278,7 @@
         <tr>
           <td><strong>${escapeHTML(u.name)}</strong>${isSelf ? ' <small style="color:var(--primary);font-weight:700;">(Bạn)</small>' : ''}${u.studentCode ? `<div style="font-size:0.74rem;color:var(--text-soft);">Mã: ${escapeHTML(u.studentCode)}</div>` : ''}</td>
           <td>${escapeHTML(u.email)}</td>
-          <td>${escapeHTML(u.phone)}</td>
+          <td>${escapeHTML(u.phone || '—')}</td>
           <td>${isSelf ? `<span class="role-badge ${meta.badgeClass}">${meta.label}</span>` : `<select class="role-select-inline" data-change-role="${u.id}"><option value="customer" ${u.role === 'customer' ? 'selected' : ''}>Khách hàng</option><option value="staff" ${u.role === 'staff' ? 'selected' : ''}>Nhân viên nhận đơn</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select>`}</td>
           <td><strong>${formatVND(bal)}</strong><button type="button" class="wallet-adjust-btn" data-adjust-wallet="${u.id}" data-user-name="${escapeHTML(u.name)}">± Nạp</button></td>
           <td>${orderCount}</td>
@@ -2049,39 +2317,74 @@
   }
 
   /* ---------- Auth Modal Helpers ---------- */
-  function openAuthModal(tab = 'login', customTitle = null) {
-    switchAuthTab(tab);
-    if (customTitle) $('#authModalTitle').textContent = customTitle;
+  let googleCheckPromise = null;
+  function checkGoogleAvailability() {
+    if (!googleCheckPromise && window.CanteenDB?.isGoogleEnabled) {
+      googleCheckPromise = window.CanteenDB.isGoogleEnabled().catch(() => true);
+    }
+    return googleCheckPromise || Promise.resolve(true);
+  }
+  function openAuthModal(title = 'Đăng nhập để đặt món') {
+    $('#authModalTitle').textContent = title;
     $('#authErrorBox').hidden = true;
     $('#authModal').hidden = false;
     document.body.style.overflow = 'hidden';
+    checkGoogleAvailability().then(enabled => {
+      const hint = $('#googleUnavailableHint');
+      if (hint) hint.hidden = enabled;
+      if (!enabled) {
+        const pwDetails = $('#passwordLoginDetails');
+        if (pwDetails) pwDetails.open = true;
+      }
+    });
+  }
+  function updateRegisterHints() {
+    const emailEl = $('#regEmail'), eh = $('#regEmailHint');
+    if (emailEl && eh) {
+      const ev = emailEl.value.trim();
+      if (!ev) { eh.textContent = ''; eh.className = 'field-hint'; }
+      else if (!CanteenAuth.isValidGmail(ev)) { eh.textContent = 'Cần đúng định dạng @gmail.com'; eh.className = 'field-hint err'; }
+      else { eh.textContent = '✓ Gmail hợp lệ'; eh.className = 'field-hint ok'; }
+    }
+    const phoneEl = $('#regPhone'), ph = $('#regPhoneHint');
+    if (phoneEl && ph) {
+      const pv = phoneEl.value.trim();
+      if (!pv) { ph.textContent = ''; ph.className = 'field-hint'; }
+      else if (!CanteenAuth.isValidPhone(pv)) { ph.textContent = 'SĐT gồm 10 số, bắt đầu bằng 0'; ph.className = 'field-hint err'; }
+      else { ph.textContent = '✓ Số điện thoại hợp lệ'; ph.className = 'field-hint ok'; }
+    }
   }
   function closeAuthModal() {
     $('#authModal').hidden = true;
     if (!$('#cartDrawer').classList.contains('open')) document.body.style.overflow = '';
   }
-  function switchAuthTab(tab) {
-    $$('[data-auth-tab]').forEach(b => b.classList.toggle('active', b.dataset.authTab === tab));
-    $('#loginForm').hidden = tab !== 'login';
-    $('#registerForm').hidden = tab !== 'register';
-    $('#authErrorBox').hidden = true;
-    $('#authModalTitle').textContent = tab === 'login' ? 'Đăng nhập tài khoản' : 'Đăng ký tài khoản khách hàng';
-  }
   function showAuthError(msg, targetId = 'authErrorBox') {
     const box = $(`#${targetId}`); box.textContent = msg; box.hidden = false;
   }
-  function updateRegisterHints() {
-    const ev = $('#regEmail').value.trim(), eh = $('#regEmailHint');
-    if (!ev) { eh.textContent = ''; eh.className = 'field-hint'; }
-    else if (!CanteenAuth.isValidGmail(ev)) { eh.textContent = 'Cần đúng định dạng @gmail.com'; eh.className = 'field-hint err'; }
-    else if (CanteenAuth.checkDuplicate({ email: ev, phone: '' }).emailTaken) { eh.textContent = 'Gmail này đã được đăng ký!'; eh.className = 'field-hint err'; }
-    else { eh.textContent = '✓ Gmail hợp lệ'; eh.className = 'field-hint ok'; }
+  // Shared by password login and the return from Google
+  function finishLogin() {
+    closeAuthModal();
+    const user = state.currentUser;
+    const action = state.pendingActionAfterLogin;
+    state.pendingActionAfterLogin = null;
+    showToast(`Xin chào ${user.name} (${CanteenAuth.ROLE_META[user.role].label})!`, 'success');
+    if (canAccessKitchen()) {
+      if (action) runPendingAction(action);
+      else switchView('kitchen');
+    } else if (!user.phone && action !== 'orders') {
+      openPhoneModal(action, state.typedPhone);
+    } else {
+      runPendingAction(action);
+    }
+  }
 
-    const pv = $('#regPhone').value.trim(), ph = $('#regPhoneHint');
-    if (!pv) { ph.textContent = ''; ph.className = 'field-hint'; }
-    else if (!CanteenAuth.isValidPhone(pv)) { ph.textContent = 'SĐT gồm 10 số, bắt đầu bằng 0'; ph.className = 'field-hint err'; }
-    else if (CanteenAuth.checkDuplicate({ email: '', phone: pv }).phoneTaken) { ph.textContent = 'SĐT này đã được đăng ký!'; ph.className = 'field-hint err'; }
-    else { ph.textContent = '✓ Số điện thoại hợp lệ'; ph.className = 'field-hint ok'; }
+  function handleGoogleReturn() {
+    const result = CanteenAuth.takeGoogleResult();
+    if (!result) return;
+    state.pendingActionAfterLogin = result.action === 'none' ? null : result.action;
+    if (result.ok) { finishLogin(); return; }
+    openAuthModal();
+    showAuthError(result.message);
   }
 
   /* ---------- Add New Dish / Drink ---------- */
@@ -2188,16 +2491,16 @@
 
   /* ---------- Event Binding ---------- */
   function bindEvents() {
-    $('#brandHome').addEventListener('click', e => { e.preventDefault(); switchView('menu'); });
+    $('#brandHome').addEventListener('click', e => { e.preventDefault(); switchView('home'); });
     $$('.nav-tab').forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
     $$('[data-goto-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.gotoView)));
 
-    $('#heroOrderNowBtn').addEventListener('click', () => $('#menuSection').scrollIntoView({ behavior: 'smooth' }));
-    $('#heroDrinksBtn').addEventListener('click', () => {
-      state.group = 'drink'; state.category = 'do-uong';
-      renderFilterChips(); renderMenu();
-      $('#menuSection').scrollIntoView({ behavior: 'smooth' });
-    });
+    $('#heroLoginBtn').addEventListener('click', () => openAuthModal('Đăng nhập để đặt món'));
+    $('#heroMenuBtn').addEventListener('click', () => switchView('menu'));
+    $('#featuredAllBtn').addEventListener('click', () => switchView('menu'));
+    $$('[data-jump]').forEach(btn => btn.addEventListener('click', () => {
+      $(`#${btn.dataset.jump}`).scrollIntoView({ behavior: 'smooth' });
+    }));
     $('#filterTodayMenuBtn').addEventListener('click', () => {
       state.group = 'today'; state.category = 'today';
       renderFilterChips(); renderMenu();
@@ -2209,7 +2512,7 @@
       state.group = grp;
       state.category = grp === 'drink' ? 'do-uong' : 'all';
       renderFilterChips(); renderMenu();
-      $('#menuSection').scrollIntoView({ behavior: 'smooth' });
+      switchView('menu');
     }));
     $('#showcaseReviewsBtn').addEventListener('click', () => switchView('reviews'));
 
@@ -2243,6 +2546,14 @@
     $('#applyPromoBtn').addEventListener('click', () => applyPromo($('#promoInput').value));
     $$('.promo-chip').forEach(c => c.addEventListener('click', () => applyPromo(c.dataset.promo)));
     $('#placeOrderBtn').addEventListener('click', handlePlaceOrder);
+    $('#pickupSlotSelect').addEventListener('change', e => {
+      selectSlot(e.target.value);
+      if (e.target.value === 'custom') $('#pickupTimeInput').focus();
+    });
+    ['#heroSlotTime', '#pickupTimeInput'].forEach(id => $(id).addEventListener('input', e => {
+      state.customSlotTime = e.target.value;
+      renderSlotControls();
+    }));
 
     // Item Modal
     $('#closeItemModalBtn').addEventListener('click', closeItemModal);
@@ -2286,7 +2597,7 @@
     $('#viewMyOrdersFromTicketBtn').addEventListener('click', () => { closeTicketModal(); switchView('orders'); });
 
     // Reviews
-    $('#reviewLoginLink').addEventListener('click', () => openAuthModal('login', 'Đăng nhập để viết đánh giá'));
+    $('#reviewLoginLink').addEventListener('click', () => openAuthModal('Đăng nhập để viết đánh giá'));
     $$('#pageStarPicker .star-btn').forEach(btn => btn.addEventListener('click', () => {
       state.pageReviewStar = Number(btn.dataset.star);
       updateStarPickerUI('#pageStarPicker', state.pageReviewStar, '#pageStarLabel', 'data-star');
@@ -2298,7 +2609,7 @@
     }));
     $('#newReviewForm').addEventListener('submit', async e => {
       e.preventDefault();
-      if (!state.currentUser) { openAuthModal('login', 'Đăng nhập để gửi đánh giá'); return; }
+      if (!state.currentUser) { openAuthModal('Đăng nhập để gửi đánh giá'); return; }
       const comment = $('#reviewCommentInput').value.trim();
       if (comment.length < 4) { showToast('Vui lòng viết nhận xét ít nhất 4 ký tự', 'error'); return; }
       const dishVal = $('#reviewDishSelect').value;
@@ -2358,6 +2669,13 @@
       state.invGroup = btn.dataset.invGroup;
       $$('[data-inv-group]').forEach(b => b.classList.toggle('active', b === btn));
       renderKitchen();
+    }));
+    $$('[data-open-mode]').forEach(btn => btn.addEventListener('click', async () => {
+      const mode = btn.dataset.openMode || null;
+      const res = await window.CanteenDB.saveOpenStatusCloud(mode, getLocalIsoDate(0), state.currentUser.id);
+      if (!res.ok) { showToast(res.message, 'error'); return; }
+      applyOpenStatus(res.openStatus);
+      showToast(mode === 'open' ? 'Đã mở cửa hôm nay' : mode === 'closed' ? 'Đã đóng cửa hôm nay' : 'Đã về giờ mở cửa theo lịch', 'success');
     }));
     $('#saveDailyNoteBtn').addEventListener('click', async () => {
       const nextNote = $('#dailyNoteInput').value.trim() || DEFAULT_DAILY_NOTE;
@@ -2489,56 +2807,97 @@
     });
 
     // Auth & Account Menu
-    $('#openAuthBtn').addEventListener('click', () => openAuthModal('login'));
+    $('#openAuthBtn').addEventListener('click', () => openAuthModal());
     $('#checkoutLoginLink').addEventListener('click', () => {
       closeCart(); state.pendingActionAfterLogin = 'openCart';
-      openAuthModal('login', 'Đăng nhập hoặc đăng ký để đặt đơn');
+      openAuthModal('Đăng nhập để đặt đơn');
     });
     $('#closeAuthModalBtn').addEventListener('click', closeAuthModal);
     $('#authModal').addEventListener('click', e => { if (e.target === $('#authModal')) closeAuthModal(); });
-    $$('[data-auth-tab]').forEach(b => b.addEventListener('click', () => switchAuthTab(b.dataset.authTab)));
+    // Google refuses to sign in inside most in-app browsers
+    $('#inAppBrowserHint').hidden = !/FBAN|FBAV|FB_IAB|Instagram|Zalo|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
+    $('#googleLoginBtn').addEventListener('click', async () => {
+      const btn = $('#googleLoginBtn');
+      btn.disabled = true;
+      $('#authErrorBox').hidden = true;
+      saveCheckoutDraft();
+      const res = await CanteenAuth.signInWithGoogle(state.pendingActionAfterLogin);
+      if (!res.ok) { btn.disabled = false; takeCheckoutDraft(); showAuthError(res.message); }
+    });
+    // Back from Google's page: the form is still filled in, only the button needs a reset
+    window.addEventListener('pageshow', e => {
+      if (e.persisted) { $('#googleLoginBtn').disabled = false; takeCheckoutDraft(); }
+    });
     $$('[data-toggle-pw]').forEach(b => b.addEventListener('click', () => {
       const inp = $(`#${b.dataset.togglePw}`);
       const isPw = inp.type === 'password';
       inp.type = isPw ? 'text' : 'password'; b.textContent = isPw ? 'Ẩn' : 'Hiện';
     }));
-    $('#regEmail').addEventListener('input', updateRegisterHints);
-    $('#regPhone').addEventListener('input', updateRegisterHints);
-
     $('#loginForm').addEventListener('submit', async e => {
       e.preventDefault();
       const res = await CanteenAuth.loginUser({ identifier: $('#loginIdentifier').value, password: $('#loginPassword').value });
       if (!res.ok) { showAuthError(res.message); return; }
       state.currentUser = res.user;
       await syncFromSupabase();
-      updateAuthUI(); updateCartUI(); closeAuthModal(); $('#loginForm').reset();
-      showToast(`Xin chào ${res.user.name} (${CanteenAuth.ROLE_META[res.user.role].label})!`, 'success');
-      const p = state.pendingActionAfterLogin; state.pendingActionAfterLogin = null;
-      if (p === 'openCart') openCart();
-      else if (p === 'orders') switchView('orders');
-      else if (canAccessKitchen()) switchView('kitchen');
+      updateAuthUI(); updateCartUI(); $('#loginForm').reset();
+      finishLogin();
     });
-
-    $('#registerForm').addEventListener('submit', async e => {
+    if ($('#regEmail')) $('#regEmail').addEventListener('input', updateRegisterHints);
+    if ($('#regPhone')) $('#regPhone').addEventListener('input', updateRegisterHints);
+    if ($('#registerForm')) $('#registerForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const res = await CanteenAuth.registerUser({
-        name: $('#regName').value, email: $('#regEmail').value, phone: $('#regPhone').value,
-        studentCode: $('#regStudentCode').value, password: $('#regPassword').value,
-        confirmPassword: $('#regConfirmPassword').value, role: 'customer', autoLogin: true
-      });
-      if (!res.ok) { showAuthError(res.message); updateRegisterHints(); return; }
-      if (res.needsEmailConfirm) {
-        showAuthError(res.message || 'Vui lòng kiểm tra Gmail để xác nhận tài khoản rồi đăng nhập.');
+      $('#authErrorBox').hidden = true;
+      const pw = $('#regPassword').value;
+      const confirmPw = $('#regConfirmPassword').value;
+      if (pw !== confirmPw) {
+        showAuthError('Mật khẩu nhập lại không khớp.');
         return;
       }
-      state.currentUser = res.user;
-      await syncFromSupabase();
-      updateAuthUI(); updateCartUI(); closeAuthModal();
-      $('#registerForm').reset(); updateRegisterHints();
-      showToast(`Đăng ký thành công! Chào mừng ${res.user.name}`, 'success');
-      const p = state.pendingActionAfterLogin; state.pendingActionAfterLogin = null;
-      if (p === 'openCart') openCart();
-      else if (p === 'orders') switchView('orders');
+      const btn = $('#regSubmitBtn');
+      if (btn) btn.disabled = true;
+      const res = await CanteenAuth.registerUser({
+        name: $('#regName').value,
+        email: $('#regEmail').value,
+        phone: $('#regPhone').value,
+        studentCode: $('#regStudentCode').value,
+        password: pw
+      });
+      if (btn) btn.disabled = false;
+      if (!res.ok) { showAuthError(res.message); updateRegisterHints(); return; }
+      const emailCreated = $('#regEmail').value.trim();
+      $('#registerForm').reset();
+      updateRegisterHints();
+      const regDetails = $('#registerDetails');
+      if (regDetails) regDetails.open = false;
+      const pwDetails = $('#passwordLoginDetails');
+      if (pwDetails) pwDetails.open = true;
+      if ($('#loginIdentifier')) $('#loginIdentifier').value = emailCreated;
+      if (res.needsEmailConfirm) {
+        showToast('Đăng ký thành công! Vui lòng mở Gmail xác nhận rồi đăng nhập.', 'success');
+        showAuthError('Tài khoản đã được tạo! Vui lòng mở hộp thư Gmail (kiểm tra cả mục Thư rác / Spam) để bấm link xác nhận, sau đó đăng nhập ở mục mật khẩu phía trên.');
+      } else {
+        showToast('Đăng ký thành công! Bạn có thể đăng nhập ngay.', 'success');
+      }
+    });
+
+    // Phone number modal
+    $('#checkoutPhoneLink').addEventListener('click', () => openPhoneModal(null, $('#customerPhone').value.trim()));
+    $('#ddUpdatePhoneBtn').addEventListener('click', () => { $('#accountDropdown').hidden = true; openPhoneModal(); });
+    $('#closePhoneModalBtn').addEventListener('click', closePhoneModal);
+    $('#cancelPhoneBtn').addEventListener('click', closePhoneModal);
+    $('#phoneModal').addEventListener('click', e => { if (e.target === $('#phoneModal')) closePhoneModal(); });
+    $('#phoneForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('#savePhoneBtn');
+      btn.disabled = true;
+      const res = await savePhone($('#phoneInput').value);
+      btn.disabled = false;
+      if (!res.ok) { showAuthError(res.message, 'phoneError'); return; }
+      // Already null if the user dismissed the dialog while it was saving, so no order is sent
+      const action = state.phoneNextAction;
+      closePhoneModal();
+      showToast('Đã lưu số điện thoại', 'success');
+      runPendingAction(action);
     });
 
     // Change Password modal
@@ -2585,7 +2944,7 @@
       state.orders = [];
       state.topupRequests = [];
       $('#accountDropdown').hidden = true;
-      updateAuthUI(); updateCartUI(); switchView('menu');
+      updateAuthUI(); updateCartUI(); switchView('home');
       await syncFromSupabase();
       showToast('Đã đăng xuất');
     });
@@ -2607,7 +2966,7 @@
       const res = await CanteenAuth.registerUser({
         name: $('#adminNewName').value, email: $('#adminNewEmail').value, phone: $('#adminNewPhone').value,
         studentCode: $('#adminNewCode').value, password: $('#adminNewPassword').value,
-        role: $('#adminNewRole').value, autoLogin: false
+        role: $('#adminNewRole').value
       });
       if (!res.ok) { showAuthError(res.message, 'adminCreateUserError'); return; }
       $('#adminCreateUserForm').reset(); closeCreateUser(); renderUsersTable();
@@ -2671,6 +3030,7 @@
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if (!$('#authModal').hidden) closeAuthModal();
+      else if (!$('#phoneModal').hidden) closePhoneModal();
       else if (!$('#changePwModal').hidden) closeChangePw();
       else if (!$('#topupModal').hidden) closeTopupModal();
       else if (!$('#adminCreateUserModal').hidden) closeCreateUser();
@@ -2711,6 +3071,7 @@
         state.dailyNote = res.dailyNote;
         saveStorage(STORAGE_KEYS.dailyNote, state.dailyNote);
       }
+      if (res.openStatus) applyOpenStatus(res.openStatus);
       if (Array.isArray(res.reviews)) {
         state.reviews = res.reviews;
         saveStorage(STORAGE_KEYS.reviews, state.reviews);
@@ -2966,6 +3327,8 @@
       showToast('Vui lòng chọn 1 món rau cho khay cơm nhé!', 'error');
       return;
     }
+    const dayIssue = getTrayDayIssue(state.trayForDate === 'tomorrow');
+    if (dayIssue) { showToast(dayIssue, 'error'); return; }
     const manNames = state.trayMan.map(id => findTrayDish(id)?.name || id);
     const rauNames = state.trayRau.map(id => findTrayDish(id)?.name || id);
     const canhName = state.trayCanh ? (findTrayDish(state.trayCanh)?.name || '') : 'Không lấy canh';
@@ -3108,6 +3471,11 @@
   async function init() {
     state.orders = [];
     state.topupRequests = [];
+    // start-view.js found a stored login: open on the menu unless it turns out to be expired
+    const expectSignedIn = document.documentElement.classList.contains('maybe-signed-in');
+    if (expectSignedIn) switchView('menu');
+    document.documentElement.classList.remove('maybe-signed-in');
+    if (getServiceOffset() === 1) state.trayForDate = 'tomorrow';
     initLocationSelectors();
     renderSlotControls();
     renderDailyBanner();
@@ -3120,9 +3488,14 @@
     updateCartUI();
     bindEvents();
     bindTrayEvents();
+    restoreCheckoutDraft();
 
     // Initialize real Supabase Auth session & live Realtime sync
     state.currentUser = await CanteenAuth.initSession();
+    if (expectSignedIn && !state.currentUser && state.view === 'menu') switchView('home');
+    updateAuthUI();
+    updateCartUI();
+    handleGoogleReturn();
     CanteenAuth.onAuthChange(user => {
       state.currentUser = user;
       updateAuthUI();

@@ -196,6 +196,14 @@ const CATEGORIES = [
   { id: 'chay', name: 'Món chay' }
 ];
 
+// Opening hours: days use JavaScript numbering (0 = Chủ nhật, 1 = Thứ 2 ... 6 = Thứ 7)
+const OPENING_HOURS = {
+  open: '07:00',
+  close: '19:30',
+  days: [1, 2, 3, 4, 5, 6],
+  daysLabel: 'Thứ 2 – Thứ 7'
+};
+
 const PICKUP_SLOTS = [
   { id: 'now', label: 'Giao / Nhận ngay (~10 phút)' },
   { id: '09:15', label: 'Ra chơi sáng (09:15)' },

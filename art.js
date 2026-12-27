@@ -28,19 +28,19 @@ function renderHeroArt() {
       <ellipse cx="44" cy="196" rx="34" ry="9" fill="#5D3117" opacity="0.28"/>
       <path d="M16 44L23 190C23.5 196 28 200 34 200H54C60 200 64.5 196 65 190L72 44H16Z" fill="#FF9E44" opacity="0.92"/>
       <path d="M16 44L23 190C23.5 196 28 200 34 200H45V44H16Z" fill="#FFD185" opacity="0.4"/>
-      <path d="M16 44L23 190C23.5 196 28 200 34 200H54C60 200 64.5 196 65 190L72 44H16Z" stroke="#FFF6EB" stroke-width="2.5" opacity="0.8"/>
+      <path fill="none" d="M16 44L23 190C23.5 196 28 200 34 200H54C60 200 64.5 196 65 190L72 44H16Z" stroke="#FFF6EB" stroke-width="2.5" opacity="0.8"/>
       <!-- Dome lid -->
       <path d="M14 44C14 26 27 16 44 16C61 16 74 26 74 44H14Z" fill="#FFF8F0" fill-opacity="0.38" stroke="#FFF8F0" stroke-width="2"/>
       <!-- Straw -->
-      <path d="M47 42L56 2" stroke="#2D7A4D" stroke-width="6" stroke-linecap="round"/>
+      <path fill="none" d="M47 42L56 2" stroke="#2D7A4D" stroke-width="6" stroke-linecap="round"/>
       <!-- Ice & Peach Slices -->
       <rect x="27" y="92" width="17" height="17" rx="4" transform="rotate(-14 27 92)" fill="#FFF5E8" opacity="0.72"/>
       <rect x="44" y="120" width="18" height="18" rx="4" transform="rotate(18 44 120)" fill="#FFF5E8" opacity="0.72"/>
       <circle cx="38" cy="150" r="14" fill="#F2741F"/>
       <circle cx="38" cy="150" r="11" fill="#FFB347"/>
-      <path d="M51 74C58 65 66 72 62 84" stroke="#E05A2B" stroke-width="6" stroke-linecap="round"/>
+      <path fill="none" d="M51 74C58 65 66 72 62 84" stroke="#E05A2B" stroke-width="6" stroke-linecap="round"/>
       <!-- Lemongrass -->
-      <path d="M29 180L36 46" stroke="#85C76F" stroke-width="4" stroke-linecap="round"/>
+      <path fill="none" d="M29 180L36 46" stroke="#85C76F" stroke-width="4" stroke-linecap="round"/>
       <ellipse cx="44" cy="10" rx="5" ry="2" fill="#FFF"/>
     </g>
 
@@ -48,19 +48,19 @@ function renderHeroArt() {
     <g transform="translate(86 88)">
       <ellipse cx="102" cy="162" rx="82" ry="18" fill="#4A2511" opacity="0.32"/>
       <!-- Steam wisps -->
-      <path d="M68 38C64 26 74 18 70 4" stroke="#FFE9D1" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/>
-      <path d="M102 32C98 18 110 12 105 -2" stroke="#FFE9D1" stroke-width="3.2" stroke-linecap="round" opacity="0.8"/>
-      <path d="M134 38C130 26 140 20 136 8" stroke="#FFE9D1" stroke-width="3.2" stroke-linecap="round" opacity="0.65"/>
+      <path fill="none" d="M68 38C64 26 74 18 70 4" stroke="#FFE9D1" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/>
+      <path fill="none" d="M102 32C98 18 110 12 105 -2" stroke="#FFE9D1" stroke-width="3.2" stroke-linecap="round" opacity="0.8"/>
+      <path fill="none" d="M134 38C130 26 140 20 136 8" stroke="#FFE9D1" stroke-width="3.2" stroke-linecap="round" opacity="0.65"/>
       <!-- Bowl Outer -->
       <path d="M12 72C12 130 50 162 102 162C154 162 192 130 192 72H12Z" fill="#FFF8F0"/>
-      <path d="M18 96C26 132 58 156 102 156C146 156 178 132 186 96" stroke="#E85D2A" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+      <path fill="none" d="M18 96C26 132 58 156 102 156C146 156 178 132 186 96" stroke="#E85D2A" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
       <ellipse cx="102" cy="72" rx="90" ry="26" fill="#E9DFD3"/>
       <!-- Rich Broth -->
       <ellipse cx="102" cy="73" rx="81" ry="21" fill="#C97C36"/>
       <ellipse cx="102" cy="74" rx="74" ry="17" fill="#DD974B"/>
       <!-- Noodles -->
-      <path d="M46 74C64 64 90 80 112 71C130 63 148 76 160 72" stroke="#FFF4D9" stroke-width="5" stroke-linecap="round"/>
-      <path d="M54 80C76 70 98 86 122 76C140 69 152 79 158 76" stroke="#FFF4D9" stroke-width="4" stroke-linecap="round"/>
+      <path fill="none" d="M46 74C64 64 90 80 112 71C130 63 148 76 160 72" stroke="#FFF4D9" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M54 80C76 70 98 86 122 76C140 69 152 79 158 76" stroke="#FFF4D9" stroke-width="4" stroke-linecap="round"/>
       <!-- Beef slices -->
       <ellipse cx="78" cy="70" rx="18" ry="8" transform="rotate(-10 78 70)" fill="#8E4836"/>
       <ellipse cx="122" cy="69" rx="19" ry="8" transform="rotate(8 122 69)" fill="#A1533E"/>
@@ -72,8 +72,8 @@ function renderHeroArt() {
       <circle cx="144" cy="75" r="4" fill="#D93D2B"/>
       <circle cx="62" cy="75" r="3.5" fill="#D93D2B"/>
       <!-- Chopsticks -->
-      <path d="M126 52L206 10" stroke="#5A331C" stroke-width="5" stroke-linecap="round"/>
-      <path d="M135 58L212 20" stroke="#754325" stroke-width="4.5" stroke-linecap="round"/>
+      <path fill="none" d="M126 52L206 10" stroke="#5A331C" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M135 58L212 20" stroke="#754325" stroke-width="4.5" stroke-linecap="round"/>
     </g>
 
     <!-- Front Left Banh Mi Plate -->
@@ -85,20 +85,20 @@ function renderHeroArt() {
       <path d="M32 62C30 40 56 26 96 26C136 26 162 40 160 62C158 76 134 82 96 82C58 82 34 76 32 62Z" fill="#DF9642"/>
       <path d="M40 58C42 44 62 34 96 34C130 34 150 44 152 58" fill="#F2B866"/>
       <!-- Score marks -->
-      <path d="M62 36L52 46" stroke="#BA6D20" stroke-width="3" stroke-linecap="round"/>
-      <path d="M92 33L84 44" stroke="#BA6D20" stroke-width="3" stroke-linecap="round"/>
-      <path d="M124 35L116 45" stroke="#BA6D20" stroke-width="3" stroke-linecap="round"/>
+      <path fill="none" d="M62 36L52 46" stroke="#BA6D20" stroke-width="3" stroke-linecap="round"/>
+      <path fill="none" d="M92 33L84 44" stroke="#BA6D20" stroke-width="3" stroke-linecap="round"/>
+      <path fill="none" d="M124 35L116 45" stroke="#BA6D20" stroke-width="3" stroke-linecap="round"/>
       <!-- Fillings peeking out -->
-      <path d="M42 63C66 56 126 56 150 63" stroke="#7F3F26" stroke-width="6" stroke-linecap="round"/>
-      <path d="M46 66C70 60 122 60 146 66" stroke="#47A85C" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 5"/>
-      <path d="M56 67C74 63 114 63 136 67" stroke="#F47B3B" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="8 8"/>
+      <path fill="none" d="M42 63C66 56 126 56 150 63" stroke="#7F3F26" stroke-width="6" stroke-linecap="round"/>
+      <path fill="none" d="M46 66C70 60 122 60 146 66" stroke="#47A85C" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 5"/>
+      <path fill="none" d="M56 67C74 63 114 63 136 67" stroke="#F47B3B" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="8 8"/>
     </g>
 
     <!-- Front Right Floating Card Badge -->
     <g transform="translate(216 230)">
       <rect width="192" height="58" rx="16" fill="#FFFBF6" opacity="0.98"/>
       <circle cx="28" cy="29" r="15" fill="#E6F4EC"/>
-      <path d="M22 29L26 33L34 25" stroke="#237A4B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="none" d="M22 29L26 33L34 25" stroke="#237A4B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="51" y="25" fill="#1F1A17" font-family="Be Vietnam Pro, sans-serif" font-size="11.5" font-weight="800">Đặt xong sau 30s</text>
       <text x="51" y="41" fill="#6E6259" font-family="Be Vietnam Pro, sans-serif" font-size="10" font-weight="500">Khỏi xếp hàng giờ nghỉ</text>
     </g>
@@ -124,7 +124,7 @@ function renderDishArt(artKey) {
       <!-- Grilled Pork Chop -->
       <path d="M128 118C130 92 162 82 194 90C220 96 232 118 220 138C210 156 176 158 152 146C136 138 126 130 128 118Z" fill="#9E4A24"/>
       <path d="M138 118C142 98 166 90 192 96C212 100 220 116 210 132C202 144 176 146 156 138C142 132 136 126 138 118Z" fill="#BD612F"/>
-      <path d="M150 104L204 118M146 118L198 132M158 132L186 140" stroke="#753314" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+      <path fill="none" d="M150 104L204 118M146 118L198 132M158 132L186 140" stroke="#753314" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
       <!-- Sunny Fried Egg -->
       <path d="M88 122C80 112 92 96 108 98C122 100 132 110 128 122C126 132 112 136 100 134C92 132 92 126 88 122Z" fill="#FFFFFF"/>
       <circle cx="109" cy="116" r="11" fill="#F5A623"/>
@@ -138,8 +138,8 @@ function renderDishArt(artKey) {
       <circle cx="116" cy="160" r="11" fill="#E34B35"/>
       <circle cx="116" cy="160" r="7" fill="#F77965"/>
       <!-- Pickled Carrot -->
-      <path d="M180 156C192 150 202 154 206 162" stroke="#F47B2B" stroke-width="4" stroke-linecap="round"/>
-      <path d="M174 162C188 158 196 162 200 168" stroke="#FFF2E0" stroke-width="3.5" stroke-linecap="round"/>
+      <path fill="none" d="M180 156C192 150 202 154 206 162" stroke="#F47B2B" stroke-width="4" stroke-linecap="round"/>
+      <path fill="none" d="M174 162C188 158 196 162 200 168" stroke="#FFF2E0" stroke-width="3.5" stroke-linecap="round"/>
       <!-- Fish Sauce Dip Bowl -->
       <circle cx="256" cy="184" r="24" fill="#FFFBF6"/>
       <circle cx="256" cy="184" r="17" fill="#D97324"/>
@@ -161,7 +161,7 @@ function renderDishArt(artKey) {
       <!-- Crispy Fried Chicken Thigh -->
       <path d="M148 118C152 94 182 82 212 94C236 104 242 132 222 148C204 162 170 158 154 142C146 134 146 126 148 118Z" fill="#C46A1B"/>
       <path d="M158 116C162 98 186 90 210 100C228 108 232 128 216 140C202 150 176 148 162 134Z" fill="#E08729"/>
-      <path d="M154 144L138 162" stroke="#F7ECE0" stroke-width="10" stroke-linecap="round"/>
+      <path fill="none" d="M154 144L138 162" stroke="#F7ECE0" stroke-width="10" stroke-linecap="round"/>
       <!-- Crispy highlights -->
       <circle cx="182" cy="108" r="5" fill="#F4B254"/>
       <circle cx="204" cy="118" r="6" fill="#F4B254"/>
@@ -190,9 +190,9 @@ function renderDishArt(artKey) {
       <circle cx="160" cy="126" r="74" fill="#CE8439"/>
       <circle cx="160" cy="126" r="66" fill="#DE9A4B"/>
       <!-- Noodles swirl -->
-      <path d="M108 118C128 96 168 100 198 116C212 124 202 150 176 154C144 160 118 148 114 132" stroke="#FFF6E2" stroke-width="7" stroke-linecap="round"/>
-      <path d="M122 136C140 120 172 118 190 134" stroke="#FFF6E2" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M124 112C146 128 174 110 190 120" stroke="#FFF6E2" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M108 118C128 96 168 100 198 116C212 124 202 150 176 154C144 160 118 148 114 132" stroke="#FFF6E2" stroke-width="7" stroke-linecap="round"/>
+      <path fill="none" d="M122 136C140 120 172 118 190 134" stroke="#FFF6E2" stroke-width="5.5" stroke-linecap="round"/>
+      <path fill="none" d="M124 112C146 128 174 110 190 120" stroke="#FFF6E2" stroke-width="5" stroke-linecap="round"/>
       <!-- Tender Beef Slices -->
       <ellipse cx="132" cy="108" rx="22" ry="12" transform="rotate(-18 132 108)" fill="#8F4334"/>
       <ellipse cx="184" cy="106" rx="20" ry="11" transform="rotate(15 184 106)" fill="#A3513E"/>
@@ -225,21 +225,21 @@ function renderDishArt(artKey) {
       <circle cx="198" cy="150" r="4" fill="#FFA45B" opacity="0.6"/>
       <!-- Thick Bun Noodles -->
       <path d="M110 124C132 104 176 106 202 126C212 134 198 156 168 158C136 160 112 146 110 124Z" fill="#FFF8EE" opacity="0.9"/>
-      <path d="M118 128C144 114 174 118 194 134" stroke="#E0622F" stroke-width="4" opacity="0.4"/>
+      <path fill="none" d="M118 128C144 114 174 118 194 134" stroke="#E0622F" stroke-width="4" opacity="0.4"/>
       <!-- Beef Shank & Pork Ham -->
       <ellipse cx="132" cy="112" rx="22" ry="12" transform="rotate(-12 132 112)" fill="#7A3628"/>
       <circle cx="186" cy="114" r="16" fill="#F2DFCF"/>
       <circle cx="186" cy="114" r="13" fill="#E6C8B0"/>
       <circle cx="152" cy="148" r="14" fill="#D9783E"/>
       <!-- Herbs & Purple Cabbage -->
-      <path d="M114 146C124 140 134 148 128 156" stroke="#9B4D8C" stroke-width="4" stroke-linecap="round"/>
+      <path fill="none" d="M114 146C124 140 134 148 128 156" stroke="#9B4D8C" stroke-width="4" stroke-linecap="round"/>
       <circle cx="158" cy="118" r="5" fill="#2E964E"/>
       <circle cx="166" cy="126" r="4.5" fill="#46B868"/>
       <circle cx="144" cy="128" r="4" fill="#3AA85A"/>
       <circle cx="174" cy="142" r="4" fill="#9E1F1A"/>
       <!-- Chopsticks -->
-      <path d="M196 90L292 26" stroke="#5A331C" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M206 100L298 40" stroke="#754325" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M196 90L292 26" stroke="#5A331C" stroke-width="5.5" stroke-linecap="round"/>
+      <path fill="none" d="M206 100L298 40" stroke="#754325" stroke-width="5" stroke-linecap="round"/>
     `,
     'banh-mi': `
       <rect width="320" height="240" fill="#FDF2E1"/>
@@ -254,15 +254,15 @@ function renderDishArt(artKey) {
       <!-- Golden Crust Top -->
       <path d="M56 122C60 88 102 72 160 72C218 72 260 88 264 122C264 132 232 136 160 136C88 136 56 132 56 122Z" fill="#ECA94F"/>
       <!-- Crust Slash Marks -->
-      <path d="M100 78L82 98" stroke="#B76A20" stroke-width="5" stroke-linecap="round"/>
-      <path d="M148 74L132 95" stroke="#B76A20" stroke-width="5" stroke-linecap="round"/>
-      <path d="M196 76L180 96" stroke="#B76A20" stroke-width="5" stroke-linecap="round"/>
-      <path d="M236 86L222 104" stroke="#B76A20" stroke-width="4.5" stroke-linecap="round"/>
+      <path fill="none" d="M100 78L82 98" stroke="#B76A20" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M148 74L132 95" stroke="#B76A20" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M196 76L180 96" stroke="#B76A20" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M236 86L222 104" stroke="#B76A20" stroke-width="4.5" stroke-linecap="round"/>
       <!-- Rich Fillings Layer -->
-      <path d="M56 132C94 120 226 120 264 132" stroke="#7A3820" stroke-width="11" stroke-linecap="round"/>
-      <path d="M62 136C98 126 222 126 258 136" stroke="#42A657" stroke-width="9" stroke-linecap="round" stroke-dasharray="16 8"/>
-      <path d="M74 139C110 131 210 131 246 139" stroke="#F47A2C" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="14 14"/>
-      <path d="M84 141C118 135 204 135 236 141" stroke="#FFF4DB" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 18"/>
+      <path fill="none" d="M56 132C94 120 226 120 264 132" stroke="#7A3820" stroke-width="11" stroke-linecap="round"/>
+      <path fill="none" d="M62 136C98 126 222 126 258 136" stroke="#42A657" stroke-width="9" stroke-linecap="round" stroke-dasharray="16 8"/>
+      <path fill="none" d="M74 139C110 131 210 131 246 139" stroke="#F47A2C" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="14 14"/>
+      <path fill="none" d="M84 141C118 135 204 135 236 141" stroke="#FFF4DB" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 18"/>
       <!-- Chili pops -->
       <circle cx="118" cy="136" r="4" fill="#D93226"/>
       <circle cx="186" cy="137" r="4" fill="#D93226"/>
@@ -287,7 +287,7 @@ function renderDishArt(artKey) {
       <ellipse cx="152" cy="96" rx="15" ry="10" transform="rotate(-14 152 96)" fill="#D6493B"/>
       <!-- Cha Lua slices -->
       <path d="M168 92C194 94 208 112 200 130L166 122Z" fill="#EFE2D0"/>
-      <path d="M174 102C190 104 198 114 194 124" stroke="#DCC5A8" stroke-width="2.5"/>
+      <path fill="none" d="M174 102C190 104 198 114 194 124" stroke="#DCC5A8" stroke-width="2.5"/>
       <!-- Pork Floss (Cha Bong) -->
       <circle cx="134" cy="142" r="24" fill="#D99438"/>
       <circle cx="128" cy="136" r="14" fill="#E8AC52"/>
@@ -331,7 +331,7 @@ function renderDishArt(artKey) {
       <circle cx="192" cy="134" r="3.5" fill="#47B55B"/>
       <circle cx="136" cy="154" r="3.5" fill="#47B55B"/>
       <!-- Wooden Skewer Pick -->
-      <path d="M180 96L242 52" stroke="#D9A86C" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M180 96L242 52" stroke="#D9A86C" stroke-width="5" stroke-linecap="round"/>
     `,
     'banh-trang': `
       <rect width="320" height="240" fill="#FCF0DC"/>
@@ -341,12 +341,12 @@ function renderDishArt(artKey) {
       <circle cx="160" cy="126" r="82" fill="#FFFBF6"/>
       <circle cx="160" cy="126" r="72" fill="#F5E6D0"/>
       <!-- Rice Paper Strips -->
-      <path d="M110 118C136 96 168 134 202 108" stroke="#FFF9EE" stroke-width="9" stroke-linecap="round"/>
-      <path d="M112 142C144 116 174 162 208 134" stroke="#F9EAD4" stroke-width="9" stroke-linecap="round"/>
+      <path fill="none" d="M110 118C136 96 168 134 202 108" stroke="#FFF9EE" stroke-width="9" stroke-linecap="round"/>
+      <path fill="none" d="M112 142C144 116 174 162 208 134" stroke="#F9EAD4" stroke-width="9" stroke-linecap="round"/>
       <!-- Green Mango Shreds -->
-      <path d="M126 102L152 118M166 138L192 156M116 132L144 146" stroke="#9ED158" stroke-width="4.5" stroke-linecap="round"/>
+      <path fill="none" d="M126 102L152 118M166 138L192 156M116 132L144 146" stroke="#9ED158" stroke-width="4.5" stroke-linecap="round"/>
       <!-- Dried Beef Jerky -->
-      <path d="M148 96L176 112M128 152L158 140M176 122L204 136" stroke="#9E2F21" stroke-width="5.5" stroke-linecap="round"/>
+      <path fill="none" d="M148 96L176 112M128 152L158 140M176 122L204 136" stroke="#9E2F21" stroke-width="5.5" stroke-linecap="round"/>
       <!-- Quail Eggs -->
       <ellipse cx="132" cy="118" rx="12" ry="9" fill="#FFFFFF"/>
       <ellipse cx="184" cy="110" rx="12" ry="9" fill="#FFFFFF"/>
@@ -370,22 +370,22 @@ function renderDishArt(artKey) {
       <path d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" fill="#F28A2E"/>
       <path d="M114 66L124 196C124.5 203 130 208 137 208H160V66H114Z" fill="#FFC266" opacity="0.5"/>
       <!-- Liquid gradient shimmer -->
-      <path d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.8"/>
+      <path fill="none" d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.8"/>
       <!-- Lid -->
       <path d="M110 66C110 42 132 28 160 28C188 28 210 42 210 66H110Z" fill="#FFFFFF" fill-opacity="0.5" stroke="#FFFFFF" stroke-width="2.5"/>
       <!-- Straw -->
-      <path d="M164 62L180 12" stroke="#237A4B" stroke-width="7.5" stroke-linecap="round"/>
+      <path fill="none" d="M164 62L180 12" stroke="#237A4B" stroke-width="7.5" stroke-linecap="round"/>
       <!-- Ice cubes -->
       <rect x="130" y="92" width="24" height="24" rx="5" transform="rotate(-12 130 92)" fill="#FFF7EB" opacity="0.72"/>
       <rect x="162" y="122" width="24" height="24" rx="5" transform="rotate(14 162 122)" fill="#FFF7EB" opacity="0.72"/>
       <!-- Orange Slice -->
       <circle cx="148" cy="162" r="21" fill="#E8621E"/>
       <circle cx="148" cy="162" r="16.5" fill="#FFB84D"/>
-      <path d="M148 145V179M131 162H165" stroke="#FFE6B8" stroke-width="2"/>
+      <path fill="none" d="M148 145V179M131 162H165" stroke="#FFE6B8" stroke-width="2"/>
       <!-- Peach Slices -->
-      <path d="M174 86C188 74 200 84 192 100" stroke="#F4A236" stroke-width="8" stroke-linecap="round"/>
+      <path fill="none" d="M174 86C188 74 200 84 192 100" stroke="#F4A236" stroke-width="8" stroke-linecap="round"/>
       <!-- Lemongrass Stalk -->
-      <path d="M138 194L150 68" stroke="#6FBF5C" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M138 194L150 68" stroke="#6FBF5C" stroke-width="5" stroke-linecap="round"/>
     `,
     'tra-sua': `
       <rect width="320" height="240" fill="#F4E7DA"/>
@@ -395,14 +395,14 @@ function renderDishArt(artKey) {
       <!-- Cup -->
       <path d="M116 66L125 196C125.5 203 131 208 138 208H182C189 208 194.5 203 195 196L204 66H116Z" fill="#E8C9A4"/>
       <!-- Tiger Stripe Brown Sugar Swirls -->
-      <path d="M123 116C146 130 172 104 199 124" stroke="#6D3718" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
-      <path d="M126 146C150 162 174 134 196 154" stroke="#5A2B12" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
-      <path d="M116 66L125 196C125.5 203 131 208 138 208H182C189 208 194.5 203 195 196L204 66H116Z" stroke="#FFFFFF" stroke-width="3" opacity="0.8"/>
+      <path fill="none" d="M123 116C146 130 172 104 199 124" stroke="#6D3718" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
+      <path fill="none" d="M126 146C150 162 174 134 196 154" stroke="#5A2B12" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+      <path fill="none" d="M116 66L125 196C125.5 203 131 208 138 208H182C189 208 194.5 203 195 196L204 66H116Z" stroke="#FFFFFF" stroke-width="3" opacity="0.8"/>
       <!-- Lid & Cream Foam Top -->
       <path d="M116 66H204V82C188 90 132 90 116 82V66Z" fill="#FFF9F2" opacity="0.9"/>
       <rect x="110" y="58" width="100" height="10" rx="5" fill="#4A2B19"/>
       <!-- Big Boba Straw -->
-      <path d="M156 58L166 12" stroke="#E85D2A" stroke-width="11" stroke-linecap="round"/>
+      <path fill="none" d="M156 58L166 12" stroke="#E85D2A" stroke-width="11" stroke-linecap="round"/>
       <!-- Glossy Tapioca Pearls -->
       <g fill="#2E1A10">
         <circle cx="136" cy="194" r="7.5"/>
@@ -441,7 +441,7 @@ function renderDishArt(artKey) {
       <rect x="198" y="110" width="24" height="18" rx="4" fill="#E39B32"/>
       <!-- Bok Choy Greens -->
       <path d="M158 148C168 134 196 132 214 146C202 162 174 166 158 148Z" fill="#2D8A4E"/>
-      <path d="M168 148C178 140 194 140 204 147" stroke="#BCE8C5" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M168 148C178 140 194 140 204 147" stroke="#BCE8C5" stroke-width="5" stroke-linecap="round"/>
       <!-- Shiitake Mushroom -->
       <ellipse cx="192" cy="160" rx="14" ry="9" fill="#6E4427"/>
       <ellipse cx="192" cy="158" rx="10" ry="6" fill="#8C5936"/>
@@ -461,10 +461,10 @@ function renderDishArt(artKey) {
       <!-- Clear Glass -->
       <path d="M118 68L126 196C126.5 203 132 208 139 208H181C188 208 193.5 203 194 196L202 68H118Z" fill="#EFF7E4"/>
       <path d="M118 82H202L194 196C193.5 203 188 208 181 208H139C132 208 126.5 203 126 196L118 82Z" fill="#F9F4DF"/>
-      <path d="M118 68L126 196C126.5 203 132 208 139 208H181C188 208 193.5 203 194 196L202 68H118Z" stroke="#FFFFFF" stroke-width="3"/>
+      <path fill="none" d="M118 68L126 196C126.5 203 132 208 139 208H181C188 208 193.5 203 194 196L202 68H118Z" stroke="#FFFFFF" stroke-width="3"/>
       <!-- Pandan Leaves -->
-      <path d="M148 168C144 128 156 84 186 26" stroke="#3D9C52" stroke-width="8" stroke-linecap="round"/>
-      <path d="M136 144C138 112 146 76 164 34" stroke="#62BF72" stroke-width="5" stroke-linecap="round"/>
+      <path fill="none" d="M148 168C144 128 156 84 186 26" stroke="#3D9C52" stroke-width="8" stroke-linecap="round"/>
+      <path fill="none" d="M136 144C138 112 146 76 164 34" stroke="#62BF72" stroke-width="5" stroke-linecap="round"/>
       <!-- Ice cubes -->
       <rect x="134" y="106" width="22" height="22" rx="5" transform="rotate(-10 134 106)" fill="#FFFFFF" opacity="0.8"/>
       <rect x="160" y="138" width="22" height="22" rx="5" transform="rotate(14 160 138)" fill="#FFFFFF" opacity="0.8"/>
@@ -476,9 +476,9 @@ function renderDishArt(artKey) {
       <path d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" fill="#E36E24"/>
       <path d="M114 66L124 196C124.5 203 130 208 137 208H160V66H114Z" fill="#F5A155" opacity="0.45"/>
       <path d="M118 82H202V104C182 114 138 114 118 104V82Z" fill="#FFF7EC" opacity="0.75"/>
-      <path d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
+      <path fill="none" d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
       <path d="M110 66C110 42 132 28 160 28C188 28 210 42 210 66H110Z" fill="#FFFFFF" fill-opacity="0.48" stroke="#FFFFFF" stroke-width="2.5"/>
-      <path d="M162 62L178 12" stroke="#2F5D3A" stroke-width="7.5" stroke-linecap="round"/>
+      <path fill="none" d="M162 62L178 12" stroke="#2F5D3A" stroke-width="7.5" stroke-linecap="round"/>
       <rect x="132" y="122" width="22" height="22" rx="5" transform="rotate(-12 132 122)" fill="#FFF5E8" opacity="0.65"/>
       <rect x="164" y="148" width="22" height="22" rx="5" transform="rotate(14 164 148)" fill="#FFF5E8" opacity="0.65"/>
     `,
@@ -488,12 +488,12 @@ function renderDishArt(artKey) {
       <ellipse cx="160" cy="204" rx="52" ry="12" fill="#829954" opacity="0.24"/>
       <path d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" fill="#E6C545"/>
       <path d="M114 66L124 196C124.5 203 130 208 137 208H160V66H114Z" fill="#F9E57F" opacity="0.55"/>
-      <path d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.88"/>
+      <path fill="none" d="M114 66L124 196C124.5 203 130 208 137 208H183C190 208 195.5 203 196 196L206 66H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.88"/>
       <circle cx="146" cy="148" r="21" fill="#4BA845"/>
       <circle cx="146" cy="148" r="16.5" fill="#C4EE88"/>
       <circle cx="176" cy="108" r="18" fill="#F0B424"/>
       <circle cx="176" cy="108" r="13.5" fill="#FFE785"/>
-      <path d="M162 62L178 12" stroke="#2F5D3A" stroke-width="7.5" stroke-linecap="round"/>
+      <path fill="none" d="M162 62L178 12" stroke="#2F5D3A" stroke-width="7.5" stroke-linecap="round"/>
       <rect x="132" y="92" width="22" height="22" rx="5" transform="rotate(-10 132 92)" fill="#FFFFFF" opacity="0.72"/>
     `,
     'ca-cao': `
@@ -504,8 +504,8 @@ function renderDishArt(artKey) {
       <path d="M210 112C236 112 242 152 208 158" stroke="#FFFDF9" stroke-width="14" stroke-linecap="round" fill="none"/>
       <ellipse cx="160" cy="96" rx="52" ry="14" fill="#6B3D24"/>
       <ellipse cx="160" cy="93" rx="46" ry="11" fill="#F7EFE5"/>
-      <path d="M140 66C136 52 146 46 142 32" stroke="#C9B29E" stroke-width="3.5" stroke-linecap="round"/>
-      <path d="M164 62C160 46 172 40 168 24" stroke="#C9B29E" stroke-width="3.5" stroke-linecap="round"/>
+      <path fill="none" d="M140 66C136 52 146 46 142 32" stroke="#C9B29E" stroke-width="3.5" stroke-linecap="round"/>
+      <path fill="none" d="M164 62C160 46 172 40 168 24" stroke="#C9B29E" stroke-width="3.5" stroke-linecap="round"/>
       <circle cx="152" cy="93" r="3" fill="#6B3D24"/>
       <circle cx="168" cy="90" r="2.5" fill="#6B3D24"/>
       <circle cx="160" cy="97" r="2" fill="#6B3D24"/>
@@ -517,10 +517,10 @@ function renderDishArt(artKey) {
       <path d="M114 70L124 194C124.5 201 130 206 137 206H183C190 206 195.5 201 196 194L206 70H114Z" fill="#59331C"/>
       <path d="M116 116H204L196 194C195.5 201 190 206 183 206H137C130 206 124.5 201 124 194L116 116Z" fill="#8C532E"/>
       <path d="M114 70H206V88C186 98 134 98 114 88V70Z" fill="#F2E2CC"/>
-      <path d="M114 70L124 194C124.5 201 130 206 137 206H183C190 206 195.5 201 196 194L206 70H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.82"/>
+      <path fill="none" d="M114 70L124 194C124.5 201 130 206 137 206H183C190 206 195.5 201 196 194L206 70H114Z" stroke="#FFFFFF" stroke-width="3" opacity="0.82"/>
       <rect x="132" y="102" width="22" height="22" rx="5" transform="rotate(-12 132 102)" fill="#FFF5E8" opacity="0.68"/>
       <rect x="164" y="136" width="22" height="22" rx="5" transform="rotate(14 164 136)" fill="#FFF5E8" opacity="0.62"/>
-      <path d="M162 66L178 14" stroke="#E8A817" stroke-width="7.5" stroke-linecap="round"/>
+      <path fill="none" d="M162 66L178 14" stroke="#E8A817" stroke-width="7.5" stroke-linecap="round"/>
     `
   };
 

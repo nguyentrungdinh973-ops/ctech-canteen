@@ -400,6 +400,10 @@ a {
   display: block;
 }
 
+/* Set by start-view.js until app.js takes over */
+.maybe-signed-in #view-home { display: none; }
+.maybe-signed-in #view-menu { display: block; }
+
 @keyframes fadeSlideIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -590,7 +594,75 @@ a {
   transition: all 0.16s ease;
 }
 
-.slot-pill:hover {
+.open-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.open-status-card small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.open-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.open-status-actions .btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.slot-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.slot-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.slot-time input {
+  padding: 7px 12px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.slot-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.slot-strip .slot-hint {
+  flex-basis: 100%;
+}
+
+.slot-hint.error {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.slot-pill:hover:not(:disabled) {
   border-color: var(--border-strong);
   color: var(--text);
 }
@@ -2651,32 +2723,6 @@ a {
   color: var(--text-muted);
 }
 
-.auth-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 4px;
-  background: var(--bg-subtle);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  margin-bottom: 16px;
-}
-
-.auth-tab {
-  padding: 8px 12px;
-  border-radius: var(--radius-pill);
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  transition: all 0.16s ease;
-}
-
-.auth-tab.active {
-  background: var(--surface);
-  color: var(--primary);
-  box-shadow: var(--shadow-xs);
-}
-
 .auth-error-box {
   padding: 10px 13px;
   margin-bottom: 12px;
@@ -2707,67 +2753,27 @@ a {
   padding: 3px 6px;
 }
 
-.field-hint {
-  font-size: 0.74rem;
-  min-height: 15px;
+.auth-note {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.password-login {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.password-login summary {
+  cursor: pointer;
+  font-size: 0.84rem;
   font-weight: 600;
-}
-
-.field-hint.ok { color: var(--green); }
-.field-hint.err { color: var(--red); }
-
-.demo-accounts-box {
-  margin-top: 8px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--bg);
-  border: 1px dashed var(--border-strong);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.demo-title {
-  font-size: 0.78rem;
-  font-weight: 700;
   color: var(--text-muted);
 }
 
-.demo-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.demo-pill {
-  padding: 5px 11px;
-  border-radius: 99px;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--text);
-  transition: all 0.15s ease;
-}
-
-.demo-pill:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: var(--primary-tint);
-}
-
-.demo-creds {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
-.demo-creds code {
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.68rem;
+.password-login[open] summary {
+  margin-bottom: 12px;
 }
 
 .checkout-auth-banner {
@@ -3132,6 +3138,14 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.group-jump {
+  border-style: dashed;
+}
+
+#trayBuilderSection, #combosSection {
+  scroll-margin-top: 130px;
 }
 
 /* Delivery Mode Cards & Location Box */
@@ -4521,4 +4535,34 @@ a {
     border: 1px solid #ccc;
   }
   .no-print, .modal-close { display: none !important; }
+}
+
+/* ==================== MENU PAGE ON PHONES ==================== */
+/* Filters scroll sideways in one line each, so dishes show on the first screen */
+@media (max-width: 680px) {
+  #menuSection { margin-top: 16px; }
+  .group-switcher, .category-chips, .stall-filter-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .group-switcher, .stall-filter-row { margin-bottom: 10px; }
+  .filter-row { margin-bottom: 6px; }
+  .group-btn, .chip, .stall-chip { flex-shrink: 0; white-space: nowrap; }
+  .group-btn { padding: 8px 14px; font-size: 0.84rem; }
+  .tray-live-stat { white-space: normal; }
+  #addTrayToCartBtn { white-space: normal; }
+  .tray-visual-col { min-width: 0; }
+  /* Four tabs do not fit with icons on a phone */
+  .nav-tab { padding: 8px 6px; gap: 5px; }
+  .nav-tab svg { display: none; }
+  /* Keep logo, account and cart on one row when signed in */
+  .account-trigger { padding: 4px; }
+  .cart-trigger { padding: 9px 12px; }
+  .header-actions { gap: 8px; }
+  .qr-footer { flex-wrap: wrap; }
+  .qr-footer .btn { flex: 1 1 100%; }
+  .brand { flex: 1; min-width: 0; }
+  .brand-text { min-width: 0; }
+  .brand-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

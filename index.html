@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="styles.css">
+  <script src="start-view.js"></script>
 </head>
 <body>
 <header class="site-header" id="siteHeader">
@@ -34,7 +35,11 @@
       </a>
 
       <nav class="main-nav" aria-label="Điều hướng chính">
-        <button class="nav-tab active" data-view="menu" type="button">
+        <button class="nav-tab active" data-view="home" id="navHomeTab" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3Z"/></svg>
+          <span>Trang chủ</span>
+        </button>
+        <button class="nav-tab" data-view="menu" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
           <span>Thực đơn</span>
         </button>
@@ -82,6 +87,7 @@
             <button type="button" class="account-dd-item" id="ddGoKitchenBtn" hidden>Quầy bếp / Quản trị</button>
             <button type="button" class="account-dd-item" id="ddGoRevenueBtn" hidden>Báo cáo doanh thu</button>
             <button type="button" class="account-dd-item" id="ddGoUsersBtn" hidden>Quản lý tài khoản</button>
+            <button type="button" class="account-dd-item" id="ddUpdatePhoneBtn">Cập nhật số điện thoại</button>
             <button type="button" class="account-dd-item" id="ddChangePwBtn">Đổi mật khẩu</button>
             <div class="account-dd-sep"></div>
             <button type="button" class="account-dd-item danger" id="logoutBtn">Đăng xuất</button>
@@ -98,20 +104,20 @@
   </header>
 
   <main class="main-content">
-<section class="view active" id="view-menu" aria-label="Thực đơn CTECH Canteen">
+<section class="view active" id="view-home" aria-label="Giới thiệu CTECH Canteen">
 <div class="container hero-wrap">
         <div class="hero-card">
           <div class="hero-copy">
-            <span class="hero-eyebrow">● Đang mở cửa · 06:30 – 17:30 · Tầng 1 Tòa N05</span>
+            <span class="hero-eyebrow" id="heroOpenStatus">07:00 – 19:30 · Thứ 2 – Thứ 7 · Tầng 1 Tòa N05</span>
             <h1>Đặt món tại CTECH Canteen,<br>giao tận phòng học & ngoài trường</h1>
             <p>Tự chọn <strong>Khay cơm inox 5 ngăn</strong> (suất <strong>32.400đ</strong> &amp; <strong>37.400đ</strong>) kèm đầy đủ đồ uống <strong>Coffee Shop &amp; Cake</strong>. Giao trong trường chỉ <strong>2.000đ</strong>, ngoài trường cứ <strong>1 km thêm 1.000đ</strong>!</p>
             <div class="hero-cta-row">
-              <button class="btn btn-gold" id="heroOrderNowBtn" type="button">
-                Đặt món ngay
+              <button class="btn btn-gold" id="heroLoginBtn" type="button">
+                Đăng nhập để đặt món
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </button>
-              <button class="btn btn-ghost-light" id="heroDrinksBtn" type="button">
-                Xem menu Đồ uống
+              <button class="btn btn-ghost-light" id="heroMenuBtn" type="button">
+                Xem thực đơn
               </button>
             </div>
             <div class="hero-metrics">
@@ -138,32 +144,15 @@
           </div>
         </div>
       </div>
-<div class="container">
-        <div class="steps-guide" aria-label="Hướng dẫn đặt món 3 bước">
-          <div class="guide-step">
-            <span class="guide-num">1</span>
-            <div>
-              <strong>Chọn món &amp; đồ uống</strong>
-              <small>Bấm vào món để chọn topping, đá/đường và thêm vào giỏ</small>
-            </div>
+<div class="container section-block">
+        <div class="section-head">
+          <div>
+            <h2>Món bán chạy</h2>
+            <p class="section-sub">Bấm vào món để xem chi tiết và thêm vào giỏ</p>
           </div>
-          <div class="guide-arrow" aria-hidden="true">→</div>
-          <div class="guide-step">
-            <span class="guide-num">2</span>
-            <div>
-              <strong>Chọn địa điểm giao</strong>
-              <small>Tại quầy (0đ), trong trường chọn Tòa &amp; Phòng (2k) hoặc ngoài trường (1k/km)</small>
-            </div>
-          </div>
-          <div class="guide-arrow" aria-hidden="true">→</div>
-          <div class="guide-step">
-            <span class="guide-num">3</span>
-            <div>
-              <strong>Xác nhận &amp; theo dõi</strong>
-              <small>Nhân viên nhận đơn, bếp làm nóng và ship giao tận nơi</small>
-            </div>
-          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="featuredAllBtn">Xem tất cả món</button>
         </div>
+        <div class="menu-grid" id="featuredGrid"></div>
       </div>
 <div class="container section-block">
         <div class="section-head">
@@ -200,12 +189,73 @@
         </div>
       </div>
 <div class="container">
-        <div class="slot-strip" role="region" aria-label="Chọn khung giờ giao hoặc nhận món nhanh">
-          <div class="slot-strip-label">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span>Khung giờ giao / nhận:</span>
+        <div class="steps-guide" aria-label="Hướng dẫn đặt món 3 bước">
+          <div class="guide-step">
+            <span class="guide-num">1</span>
+            <div>
+              <strong>Chọn món &amp; đồ uống</strong>
+              <small>Bấm vào món để chọn topping, đá/đường và thêm vào giỏ</small>
+            </div>
           </div>
-          <div class="slot-pills" id="heroSlotPills"></div>
+          <div class="guide-arrow" aria-hidden="true">→</div>
+          <div class="guide-step">
+            <span class="guide-num">2</span>
+            <div>
+              <strong>Chọn địa điểm giao</strong>
+              <small>Tại quầy (0đ), trong trường chọn Tòa &amp; Phòng (2k) hoặc ngoài trường (1k/km)</small>
+            </div>
+          </div>
+          <div class="guide-arrow" aria-hidden="true">→</div>
+          <div class="guide-step">
+            <span class="guide-num">3</span>
+            <div>
+              <strong>Xác nhận &amp; theo dõi</strong>
+              <small>Nhân viên nhận đơn, bếp làm nóng và ship giao tận nơi</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+<section class="view" id="view-menu" aria-label="Thực đơn CTECH Canteen">
+<div class="container section-block" id="menuSection">
+        <div class="section-head menu-head">
+          <div>
+            <h2>Thực đơn CTECH Canteen</h2>
+            <p class="section-sub" id="menuResultMeta">Hiển thị tất cả món ăn &amp; đồ uống đang phục vụ</p>
+          </div>
+          <div class="search-sort-bar">
+            <label class="search-box" aria-label="Tìm kiếm món ăn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="searchInput" placeholder="Tìm cơm tấm, trà thái, cacao muối...">
+              <button type="button" class="search-clear" id="searchClearBtn" aria-label="Xóa tìm kiếm" hidden>&times;</button>
+            </label>
+            <select class="sort-select" id="sortSelect" aria-label="Sắp xếp thực đơn">
+              <option value="popular">Bán chạy nhất</option>
+              <option value="price-asc">Giá: Thấp đến cao</option>
+              <option value="price-desc">Giá: Cao đến thấp</option>
+              <option value="fast">Chuẩn bị nhanh nhất</option>
+              <option value="rating">Đánh giá cao nhất</option>
+            </select>
+          </div>
+        </div>
+<div class="group-switcher" id="groupSwitcher" role="tablist" aria-label="Chọn nhóm thực đơn">
+          <button type="button" class="group-btn active" data-group="all">Tất cả món</button>
+          <button type="button" class="group-btn" data-group="food">Món ăn căng tin</button>
+          <button type="button" class="group-btn" data-group="drink">Đồ uống (Coffee &amp; Cake)</button>
+          <button type="button" class="group-btn" data-group="today">Thực đơn hôm nay</button>
+          <button type="button" class="group-btn group-jump" data-jump="trayBuilderSection">Khay cơm tự chọn ↓</button>
+          <button type="button" class="group-btn group-jump" data-jump="combosSection">Combo ↓</button>
+        </div>
+<div class="filter-row">
+          <div class="category-chips" id="categoryChips" role="tablist" aria-label="Danh mục chi tiết"></div>
+        </div>
+<div class="stall-filter-row" id="stallChips" aria-label="Lọc theo quầy bếp"></div>
+<div class="menu-grid" id="menuGrid"></div>
+<div class="empty-state" id="menuEmptyState" hidden>
+          <div class="empty-icon" aria-hidden="true">🍽️</div>
+          <h3>Không tìm thấy món phù hợp</h3>
+          <p>Thử đổi từ khóa tìm kiếm hoặc chọn nhóm món khác nhé.</p>
+          <button class="btn btn-secondary" id="resetFiltersBtn" type="button">Xem lại tất cả món</button>
         </div>
       </div>
 <div class="container" id="dailyMenuBannerWrap">
@@ -216,15 +266,6 @@
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="filterTodayMenuBtn">Xem món hôm nay</button>
         </div>
-      </div>
-<div class="container section-block">
-        <div class="section-head">
-          <div>
-            <h2>Combo tiết kiệm giờ nghỉ</h2>
-            <p class="section-sub">Kết hợp món ăn căng tin &amp; đồ uống Coffee Shop, giá nhẹ ví sinh viên</p>
-          </div>
-        </div>
-        <div class="combos-grid" id="combosGrid"></div>
       </div>
 <div class="container section-block" id="trayBuilderSection">
         <div class="section-head">
@@ -320,43 +361,27 @@
           </div>
         </div>
       </div>
-<div class="container section-block" id="menuSection">
-        <div class="section-head menu-head">
+<div class="container section-block" id="combosSection">
+        <div class="section-head">
           <div>
-            <h2>Thực đơn CTECH Canteen</h2>
-            <p class="section-sub" id="menuResultMeta">Hiển thị tất cả món ăn &amp; đồ uống đang phục vụ</p>
-          </div>
-          <div class="search-sort-bar">
-            <label class="search-box" aria-label="Tìm kiếm món ăn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="searchInput" placeholder="Tìm cơm tấm, trà thái, cacao muối...">
-              <button type="button" class="search-clear" id="searchClearBtn" aria-label="Xóa tìm kiếm" hidden>&times;</button>
-            </label>
-            <select class="sort-select" id="sortSelect" aria-label="Sắp xếp thực đơn">
-              <option value="popular">Bán chạy nhất</option>
-              <option value="price-asc">Giá: Thấp đến cao</option>
-              <option value="price-desc">Giá: Cao đến thấp</option>
-              <option value="fast">Chuẩn bị nhanh nhất</option>
-              <option value="rating">Đánh giá cao nhất</option>
-            </select>
+            <h2>Combo tiết kiệm giờ nghỉ</h2>
+            <p class="section-sub">Kết hợp món ăn căng tin &amp; đồ uống Coffee Shop, giá nhẹ ví sinh viên</p>
           </div>
         </div>
-<div class="group-switcher" id="groupSwitcher" role="tablist" aria-label="Chọn nhóm thực đơn">
-          <button type="button" class="group-btn active" data-group="all">Tất cả món</button>
-          <button type="button" class="group-btn" data-group="food">Món ăn căng tin</button>
-          <button type="button" class="group-btn" data-group="drink">Đồ uống (Coffee &amp; Cake)</button>
-          <button type="button" class="group-btn" data-group="today">Thực đơn hôm nay</button>
-        </div>
-<div class="filter-row">
-          <div class="category-chips" id="categoryChips" role="tablist" aria-label="Danh mục chi tiết"></div>
-        </div>
-<div class="stall-filter-row" id="stallChips" aria-label="Lọc theo quầy bếp"></div>
-<div class="menu-grid" id="menuGrid"></div>
-<div class="empty-state" id="menuEmptyState" hidden>
-          <div class="empty-icon" aria-hidden="true">🍽️</div>
-          <h3>Không tìm thấy món phù hợp</h3>
-          <p>Thử đổi từ khóa tìm kiếm hoặc chọn nhóm món khác nhé.</p>
-          <button class="btn btn-secondary" id="resetFiltersBtn" type="button">Xem lại tất cả món</button>
+        <div class="combos-grid" id="combosGrid"></div>
+      </div>
+<div class="container">
+        <div class="slot-strip" role="region" aria-label="Chọn khung giờ giao hoặc nhận món nhanh">
+          <div class="slot-strip-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Khung giờ giao / nhận:</span>
+          </div>
+          <div class="slot-pills" id="heroSlotPills"></div>
+          <label class="slot-time" id="heroSlotTimeWrap" hidden>
+            <span>Giờ bạn muốn</span>
+            <input type="time" id="heroSlotTime">
+          </label>
+          <p class="slot-hint" id="heroSlotHint"></p>
         </div>
       </div>
     </section>
@@ -452,6 +477,17 @@
               Đăng món / đồ uống mới
             </button>
             <button class="btn btn-outline" id="seedDemoBtn" type="button">Tạo đơn mẫu</button>
+          </div>
+        </div>
+<div class="open-status-card">
+          <div>
+            <strong id="openStatusTitle"></strong>
+            <small id="openStatusNote"></small>
+          </div>
+          <div class="open-status-actions" role="group" aria-label="Đóng / mở cửa hôm nay">
+            <button type="button" class="btn btn-outline btn-sm" data-open-mode="open">Mở cửa hôm nay</button>
+            <button type="button" class="btn btn-outline btn-sm" data-open-mode="closed">Đóng cửa hôm nay</button>
+            <button type="button" class="btn btn-outline btn-sm" data-open-mode="">Theo lịch</button>
           </div>
         </div>
 <div class="kpi-grid" id="kitchenKpis"></div>
@@ -637,7 +673,7 @@
       </div>
       <div class="footer-meta">
         <span><strong>Mã ưu đãi:</strong> <code>CTECH10</code> (-10%) · <code>CANTEEN5K</code> (-5.000đ)</span>
-        <span>Mở cửa: 06:30 – 17:30 · Giao tận phòng tòa N01–N05 (+2.000đ) &amp; ngoài trường (1.000đ/km)</span>
+        <span>Mở cửa: 07:00 – 19:30, Thứ 2 – Thứ 7 · Giao tận phòng tòa N01–N05 (+2.000đ) &amp; ngoài trường (1.000đ/km)</span>
       </div>
     </div>
   </footer>
@@ -686,7 +722,11 @@
 
           <div class="checkout-auth-banner" id="checkoutAuthBanner">
             <span>Bạn cần đăng nhập để đặt đơn &amp; theo dõi trạng thái.</span>
-            <button type="button" class="link-btn" id="checkoutLoginLink">Đăng nhập / Đăng ký</button>
+            <button type="button" class="link-btn" id="checkoutLoginLink">Đăng nhập</button>
+          </div>
+          <div class="checkout-auth-banner" id="checkoutPhoneBanner" hidden>
+            <span>Tài khoản chưa có số điện thoại. Bạn cần thêm số để đặt đơn.</span>
+            <button type="button" class="link-btn" id="checkoutPhoneLink">Thêm số</button>
           </div>
 
           <div class="form-row-2">
@@ -808,6 +848,11 @@
             <span>Khung giờ giao / nhận</span>
             <select id="pickupSlotSelect"></select>
           </label>
+          <label class="field" id="pickupTimeWrap" hidden>
+            <span>Giờ bạn muốn <em class="req">*</em></span>
+            <input type="time" id="pickupTimeInput">
+          </label>
+          <p class="slot-hint" id="pickupSlotHint"></p>
 
           <h3 style="margin-top:6px;">3. Phương thức thanh toán</h3>
           <fieldset class="payment-methods">
@@ -1022,15 +1067,21 @@
       <div class="auth-head">
         <span class="hero-eyebrow auth-eyebrow">Tài khoản CTECH Canteen</span>
         <h2 id="authModalTitle">Đăng nhập để đặt món</h2>
-        <p class="auth-sub">Mỗi Gmail và số điện thoại chỉ được đăng ký 1 tài khoản duy nhất.</p>
+        <p class="auth-sub">Dùng tài khoản Google có sẵn của bạn, không cần đăng ký hay tạo mật khẩu.</p>
       </div>
 
-      <div class="auth-tabs" role="tablist">
-        <button type="button" class="auth-tab active" data-auth-tab="login">Đăng nhập</button>
-        <button type="button" class="auth-tab" data-auth-tab="register">Đăng ký khách hàng</button>
-      </div>
+      <div class="auth-error-box" id="authErrorBox" role="alert" hidden></div>
 
-      <div class="auth-error-box" id="authErrorBox" hidden></div>
+      <button type="button" class="btn btn-outline btn-lg btn-block" id="googleLoginBtn">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Đăng nhập bằng Google
+      </button>
+      <p class="auth-note" id="googleUnavailableHint" hidden>Đăng nhập Google đang tạm tắt trên máy chủ — bạn có thể đăng ký hoặc đăng nhập bằng Gmail &amp; mật khẩu bên dưới.</p>
+      <p class="auth-note" id="inAppBrowserHint" hidden>Bạn đang mở trang trong Zalo / Facebook. Nếu Google báo lỗi, hãy mở trang này bằng Chrome hoặc Safari.</p>
+      <p class="auth-note">Bạn cần thêm số điện thoại trước khi đặt món để căng tin gọi giao hàng.</p>
+
+      <details class="password-login" id="passwordLoginDetails">
+        <summary>Đăng nhập bằng mật khẩu (nhân viên, tài khoản cũ)</summary>
 <form id="loginForm" class="stack-form" novalidate>
         <label class="field">
           <span>Gmail hoặc Số điện thoại <em class="req">*</em></span>
@@ -1044,49 +1095,65 @@
           </div>
         </label>
         <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
-
-        <div class="demo-accounts-box">
-          <div class="demo-title">Bảo mật Supabase Auth</div>
-          <small class="demo-creds">
-            Tài khoản, đơn hàng, ví tiền và thực đơn được đồng bộ trực tiếp trên <strong>Supabase Cloud (RLS)</strong>. Dùng chung giữa mọi điện thoại &amp; máy tính. Nếu chưa có tài khoản, chuyển sang tab <strong>Đăng ký khách hàng</strong>.
-          </small>
-        </div>
       </form>
-<form id="registerForm" class="stack-form" hidden novalidate>
+      </details>
+
+      <details class="password-login" id="registerDetails">
+        <summary>Đăng ký tài khoản mới (Gmail + mật khẩu)</summary>
+        <form id="registerForm" class="stack-form" novalidate>
+          <label class="field">
+            <span>Họ và tên <em class="req">*</em></span>
+            <input type="text" id="regName" placeholder="VD: Nguyễn Thị Minh Anh" required>
+          </label>
+          <label class="field">
+            <span>Địa chỉ Gmail <em class="req">*</em></span>
+            <input type="email" id="regEmail" placeholder="VD: minhanh@gmail.com" autocomplete="email" required>
+            <small class="field-hint" id="regEmailHint"></small>
+          </label>
+          <div class="form-row-2">
+            <label class="field">
+              <span>Số điện thoại <em class="req">*</em></span>
+              <input type="tel" id="regPhone" placeholder="VD: 0912345678" autocomplete="tel" required>
+              <small class="field-hint" id="regPhoneHint"></small>
+            </label>
+            <label class="field">
+              <span>MSSV / MSHS (nếu có)</span>
+              <input type="text" id="regStudentCode" placeholder="VD: 2210456">
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="field">
+              <span>Mật khẩu <em class="req">*</em></span>
+              <div class="pw-wrap">
+                <input type="password" id="regPassword" placeholder="≥8 ký tự, Hoa, thường, số" autocomplete="new-password" required>
+                <button type="button" class="pw-toggle" data-toggle-pw="regPassword">Hiện</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>Nhập lại mật khẩu <em class="req">*</em></span>
+              <input type="password" id="regConfirmPassword" placeholder="Xác nhận mật khẩu" autocomplete="new-password" required>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="regSubmitBtn">Tạo tài khoản khách hàng</button>
+        </form>
+      </details>
+    </div>
+  </div>
+<div class="modal-overlay" id="phoneModal" role="dialog" aria-modal="true" aria-labelledby="phoneModalTitle" hidden>
+    <div class="modal-card modal-form">
+      <button class="modal-close" id="closePhoneModalBtn" type="button" aria-label="Đóng">&times;</button>
+      <h2 id="phoneModalTitle">Cập nhật số điện thoại</h2>
+      <p class="auth-sub">Căng tin gọi số này khi giao món. Bạn cần có số điện thoại mới đặt được đơn.</p>
+      <div class="auth-error-box" id="phoneError" role="alert" hidden></div>
+      <form id="phoneForm" class="stack-form" novalidate>
         <label class="field">
-          <span>Họ và tên <em class="req">*</em></span>
-          <input type="text" id="regName" placeholder="VD: Nguyễn Thị Minh Anh" required>
+          <span>Số điện thoại <em class="req">*</em></span>
+          <input type="tel" id="phoneInput" placeholder="VD: 0912345678" autocomplete="tel" inputmode="tel" required>
         </label>
-        <label class="field">
-          <span>Địa chỉ Gmail <em class="req">*</em></span>
-          <input type="email" id="regEmail" placeholder="VD: minhanh@gmail.com" autocomplete="email" required>
-          <small class="field-hint" id="regEmailHint"></small>
-        </label>
-        <div class="form-row-2">
-          <label class="field">
-            <span>Số điện thoại <em class="req">*</em></span>
-            <input type="tel" id="regPhone" placeholder="VD: 0912345678" autocomplete="tel" required>
-            <small class="field-hint" id="regPhoneHint"></small>
-          </label>
-          <label class="field">
-            <span>MSSV / MSHS (nếu có)</span>
-            <input type="text" id="regStudentCode" placeholder="VD: 2210456">
-          </label>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" id="cancelPhoneBtn">Để sau</button>
+          <button type="submit" class="btn btn-primary" id="savePhoneBtn">Lưu số điện thoại</button>
         </div>
-        <div class="form-row-2">
-          <label class="field">
-            <span>Mật khẩu <em class="req">*</em></span>
-            <div class="pw-wrap">
-              <input type="password" id="regPassword" placeholder="≥8 ký tự, Hoa, thường, số" autocomplete="new-password" required>
-              <button type="button" class="pw-toggle" data-toggle-pw="regPassword">Hiện</button>
-            </div>
-          </label>
-          <label class="field">
-            <span>Nhập lại mật khẩu <em class="req">*</em></span>
-            <input type="password" id="regConfirmPassword" placeholder="Xác nhận mật khẩu" autocomplete="new-password" required>
-          </label>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">Tạo tài khoản khách hàng</button>
       </form>
     </div>
   </div>

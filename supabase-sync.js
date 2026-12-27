@@ -127,7 +127,7 @@
       id: row.id,
       name: row.full_name,
       email: row.email,
-      phone: row.phone,
+      phone: row.phone || '', // Google accounts start without one
       studentCode: row.student_code || '',
       role: row.role || 'customer',
       walletBalance: Number(row.wallet_balance || 0),
@@ -156,7 +156,7 @@
       const [dishesRes, trayRes, noteRes, reviewsRes, statsRes] = await Promise.all([
         client.from('canteen_dishes').select('*').order('sold_count', { ascending: false }),
         client.from('canteen_tray_dishes').select('*').order('sort_order', { ascending: true }),
-        client.from('canteen_daily_notes').select('note_text, updated_at').eq('id', 1).maybeSingle(),
+        client.from('canteen_daily_notes').select('*').eq('id', 1).maybeSingle(),
         client.from('canteen_reviews').select('*').order('created_at', { ascending: false }).limit(100),
         client.rpc('canteen_get_tray_stats')
       ]);
@@ -167,6 +167,7 @@
         dishes: (dishesRes.data || []).map(mapDishFromDB),
         trayDishes: (trayRes.data || []).map(mapTrayDishFromDB),
         dailyNote: noteRes.data ? noteRes.data.note_text : null,
+        openStatus: noteRes.data ? mapOpenStatus(noteRes.data) : null,
         reviews: (reviewsRes.data || []).map(mapReviewFromDB),
         trayStats: statsRes.data || null
       };
@@ -207,6 +208,17 @@
       };
     } catch {
       return null;
+    }
+  }
+
+  // Without this check a disabled provider strands the user on a raw JSON error page
+  async function isGoogleEnabled() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+      const settings = await res.json();
+      return settings?.external?.google !== false;
+    } catch {
+      return true;
     }
   }
 
@@ -306,6 +318,30 @@
     });
     if (error) return { ok: false, message: error.message };
     return { ok: true };
+  }
+
+  /* ---------- Open / closed for one day ---------- */
+  function mapOpenStatus(row) {
+    return { mode: row.open_override || null, date: row.open_override_date || null };
+  }
+
+  // Returns null when the request fails, so the caller keeps what it already knows
+  async function fetchOpenStatus() {
+    if (!client) return null;
+    const { data } = await client.from('canteen_daily_notes').select('*').eq('id', 1).maybeSingle();
+    return data ? mapOpenStatus(data) : null;
+  }
+
+  async function saveOpenStatusCloud(mode, date, userId) {
+    if (!client) return { ok: false, message: 'Chưa kết nối Supabase.' };
+    const { data, error } = await client
+      .from('canteen_daily_notes')
+      .update({ open_override: mode, open_override_date: mode ? date : null, updated_by: userId, updated_at: new Date().toISOString() })
+      .eq('id', 1)
+      .select('*')
+      .single();
+    if (error) return { ok: false, message: 'Chưa lưu được trạng thái đóng / mở cửa. Vui lòng thử lại.' };
+    return { ok: true, openStatus: mapOpenStatus(data) };
   }
 
   /* ---------- Orders ---------- */
@@ -422,6 +458,7 @@
   }
 
   /* ---------- Profiles (Self & Admin) ---------- */
+  // Returns null when the profile does not exist, undefined when the request failed
   async function fetchProfileById(userId) {
     if (!client || !userId) return null;
     const { data, error } = await client
@@ -429,8 +466,33 @@
       .select('*')
       .eq('id', userId)
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) return undefined;
     return mapProfileFromDB(data);
+  }
+
+  // The sign-up trigger creates profiles; this covers accounts that existed in Auth before the canteen did
+  async function ensureProfileCloud(user) {
+    if ((await fetchProfileById(user.id)) !== null) return;
+    const meta = user.user_metadata || {};
+    const fullName = String(meta.full_name || meta.name || '').trim().slice(0, 80);
+    await client.from('canteen_profiles').insert({
+      id: user.id,
+      full_name: fullName.length >= 2 ? fullName : 'Khách hàng',
+      email: user.email,
+      role: 'customer',
+      wallet_balance: 0,
+      is_active: true
+    });
+  }
+
+  async function updateMyPhoneCloud(phone) {
+    if (!client) return { ok: false, message: 'Chưa kết nối Supabase.' };
+    const { data, error } = await client.rpc('canteen_update_my_phone', { p_phone: phone });
+    if (error) {
+      // P0001 = message raised on purpose by the SQL function, already in Vietnamese
+      return { ok: false, message: error.code === 'P0001' ? error.message : 'Chưa lưu được số điện thoại. Vui lòng thử lại.' };
+    }
+    return { ok: true, user: mapProfileFromDB(data) };
   }
 
   async function fetchAllProfiles() {
@@ -507,12 +569,15 @@
     fetchTrayStatsCloud,
     resolveLoginEmail,
     checkDuplicateCloud,
+    isGoogleEnabled,
     uploadDishPhoto,
     upsertDish,
     updateDishFields,
     deleteDish,
     updateTrayDishFields,
     saveDailyNote,
+    fetchOpenStatus,
+    saveOpenStatusCloud,
     fetchOrders,
     placeOrderCloud,
     updateOrderStatusCloud,
@@ -525,6 +590,8 @@
     rejectTopupCloud,
     adminAdjustWalletCloud,
     fetchProfileById,
+    ensureProfileCloud,
+    updateMyPhoneCloud,
     fetchAllProfiles,
     updateProfileRoleCloud,
     toggleProfileActiveCloud,
