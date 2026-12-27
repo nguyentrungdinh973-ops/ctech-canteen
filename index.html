@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://nominatim.openstreetmap.org https://aqrqbdccaeynjovicjzi.supabase.co wss://aqrqbdccaeynjovicjzi.supabase.co; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://aqrqbdccaeynjovicjzi.supabase.co; connect-src 'self' https://nominatim.openstreetmap.org https://aqrqbdccaeynjovicjzi.supabase.co wss://aqrqbdccaeynjovicjzi.supabase.co; base-uri 'self'; form-action 'self';">
   <title>CTECH Canteen — Đặt Đồ Ăn & Đồ Uống Trường Cao Đẳng CTECH</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%232F5D3A'/%3E%3Cpath d='M20 9C16 14 14 19 20 26C26 19 24 14 20 9Z' fill='%23E8A817'/%3E%3Cpath d='M20 26C14 24 10 20 9 15C14 15 18 18 20 26Z' fill='%23F6C84C'/%3E%3Cpath d='M20 26C26 24 30 20 31 15C26 15 22 18 20 26Z' fill='%23F6C84C'/%3E%3Cpath d='M12 28.5C15 29.8 25 29.8 28 28.5' stroke='%23FFF9EE' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <meta name="description" content="Đặt món ăn căng tin & đồ uống Coffee Shop & Cake tại Tầng 1 Tòa N05 Trường Cao đẳng Kỹ thuật – Công nghệ Bách Khoa (CTECH). Giao tận phòng học trong trường và giao ngoài trường theo khoảng cách.">
@@ -992,7 +992,7 @@
           </label>
         </div>
         <div class="mobile-upload-box" id="dishPhotoWrap">
-          <span class="upload-title">Hình ảnh món ăn <em class="req">*</em></span>
+          <span class="upload-title" id="dishPhotoTitle">Hình ảnh món ăn / đồ uống</span>
           <div class="upload-btn-row">
             <label class="btn btn-outline btn-sm upload-lbl">
               Chụp camera
@@ -1007,7 +1007,7 @@
             <img id="newDishPreviewImg" alt="Xem trước ảnh món">
             <button type="button" class="btn btn-outline btn-sm" id="clearDishPreviewBtn">Bỏ ảnh</button>
           </div>
-          <small class="upload-hint">Tự động nén ảnh điện thoại cho tải siêu nhanh &amp; gọn nhẹ.</small>
+          <small class="upload-hint">Tự động nén và lưu ảnh lên Supabase Cloud để mọi điện thoại đều thấy ngay.</small>
         </div>
         <div class="form-actions">
           <button class="btn btn-outline" type="button" id="cancelAddDishBtn">Hủy</button>
@@ -1033,8 +1033,8 @@
       <div class="auth-error-box" id="authErrorBox" hidden></div>
 <form id="loginForm" class="stack-form" novalidate>
         <label class="field">
-          <span>Gmail hoặc Số điện thoại <em class="req">*</em></span>
-          <input type="text" id="loginIdentifier" placeholder="vd: khachhang@gmail.com hoặc 0900000003" autocomplete="username" required>
+          <span>Gmail đã đăng ký <em class="req">*</em></span>
+          <input type="email" id="loginIdentifier" placeholder="vd: khachhang@gmail.com" autocomplete="username" required>
         </label>
         <label class="field">
           <span>Mật khẩu <em class="req">*</em></span>
@@ -1046,9 +1046,9 @@
         <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
 
         <div class="demo-accounts-box">
-          <div class="demo-title">Lưu ý bảo mật</div>
+          <div class="demo-title">Bảo mật Supabase Auth</div>
           <small class="demo-creds">
-            Mật khẩu được băm bằng PBKDF2-SHA256 kèm khóa tạm 60 giây khi nhập sai quá 5 lần. Nếu chưa có tài khoản khách hàng, vui lòng chuyển sang tab <strong>Đăng ký khách hàng</strong>.
+            Tài khoản, đơn hàng, ví tiền và thực đơn được đồng bộ trực tiếp trên <strong>Supabase Cloud (RLS)</strong>. Dùng chung giữa mọi điện thoại &amp; máy tính. Nếu chưa có tài khoản, chuyển sang tab <strong>Đăng ký khách hàng</strong>.
           </small>
         </div>
       </form>

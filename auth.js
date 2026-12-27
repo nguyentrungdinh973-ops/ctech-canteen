@@ -1,27 +1,13 @@
 /* ============================================================
-   CTECH CANTEEN — Hardened Authentication & Role Security
-   - Cryptographic random salts + iterated SHA-256 (Web Crypto)
-   - Constant-time hash comparison
-   - Brute-force login lockout (5 failed tries -> 60s lock)
-   - Strong password policy + password change support
-   - Anti-enumeration login error messages
-   - Strict Gmail & Vietnamese phone duplicate prevention
-   Note: Static GitHub Pages uses browser localStorage (demo).
-         For production multi-user security, migrate to Supabase Auth + RLS.
+   CTECH CANTEEN — Live Supabase Auth & Profile Security
+   - Real server-side authentication via Supabase Auth (JWT)
+   - Authorization strictly enforced by PostgreSQL RLS + private.canteen_current_role()
+   - ZERO plaintext passwords or fake client-side hashing stored in browser
+   - Gmail & 10-digit Vietnamese phone duplicate prevention via database unique index
    ============================================================ */
 
 (() => {
   'use strict';
-
-  const AUTH_KEYS = {
-    users: 'canteen_so_users_v1',
-    session: 'canteen_so_session_v1',
-    lockout: 'ctech_auth_lockout_v1'
-  };
-
-  const MAX_FAILED_ATTEMPTS = 5;
-  const LOCKOUT_MS = 60 * 1000;
-  const HASH_ITERATIONS = 15000;
 
   const ROLE_META = {
     admin: { label: 'Admin', badgeClass: 'role-admin', desc: 'Quản trị toàn hệ thống' },
@@ -29,79 +15,9 @@
     customer: { label: 'Khách hàng', badgeClass: 'role-customer', desc: 'Đặt món & theo dõi đơn' }
   };
 
-  /* Legacy hash only used to verify & seamlessly migrate old v1 accounts */
-  function legacyHash(password, salt) {
-    const str = `canteen_so::${salt}::${password}`;
-    let h1 = 0xdeadbeef ^ str.length;
-    let h2 = 0x41c6ce57 ^ str.length;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
-  }
-
-  function generateSalt() {
-    if (window.crypto && window.crypto.getRandomValues) {
-      const bytes = new Uint8Array(16);
-      window.crypto.getRandomValues(bytes);
-      return [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    return `s_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
-  }
-
-  function timingSafeEqual(a, b) {
-    const sa = String(a || '');
-    const sb = String(b || '');
-    if (sa.length !== sb.length) return false;
-    let diff = 0;
-    for (let i = 0; i < sa.length; i++) {
-      diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
-    }
-    return diff === 0;
-  }
-
-  async function hashPasswordV2(password, salt) {
-    if (window.crypto && window.crypto.subtle) {
-      const enc = new TextEncoder();
-      const keyMaterial = await window.crypto.subtle.importKey(
-        'raw',
-        enc.encode(password),
-        'PBKDF2',
-        false,
-        ['deriveBits']
-      );
-      const bits = await window.crypto.subtle.deriveBits(
-        {
-          name: 'PBKDF2',
-          salt: enc.encode(`ctech_canteen::${salt}`),
-          iterations: HASH_ITERATIONS,
-          hash: 'SHA-256'
-        },
-        keyMaterial,
-        256
-      );
-      return 'pbkdf2$' + [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    return 'legacy$' + legacyHash(password, salt);
-  }
-
-  async function verifyPassword(password, user) {
-    const stored = String(user.passwordHash || '');
-    if (stored.startsWith('pbkdf2$')) {
-      const computed = await hashPasswordV2(password, user.salt);
-      return { ok: timingSafeEqual(stored, computed), needsUpgrade: false };
-    }
-    if (stored.startsWith('legacy$')) {
-      const ok = timingSafeEqual(stored, 'legacy$' + legacyHash(password, user.salt));
-      return { ok, needsUpgrade: ok };
-    }
-    const ok = timingSafeEqual(stored, legacyHash(password, user.salt));
-    return { ok, needsUpgrade: ok };
-  }
+  let currentUserCache = null;
+  let allUsersCache = [];
+  const authListeners = new Set();
 
   function normalizeEmail(email) {
     return String(email || '').trim().toLowerCase();
@@ -132,361 +48,318 @@
     return '';
   }
 
-  function loadJSON(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
+  function notifyListeners() {
+    authListeners.forEach(fn => {
+      try { fn(currentUserCache); } catch { /* ignore */ }
+    });
   }
 
-  function saveJSON(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch { /* ignore quota errors */ }
-  }
-
-  /* Brute-force lockout tracking */
-  function getLockoutMap() {
-    return loadJSON(AUTH_KEYS.lockout, {});
-  }
-
-  function getLockoutRemainingSec(key) {
-    const map = getLockoutMap();
-    const rec = map[key];
-    if (!rec || !rec.lockedUntil) return 0;
-    const rem = Math.ceil((rec.lockedUntil - Date.now()) / 1000);
-    return rem > 0 ? rem : 0;
-  }
-
-  function recordFailedAttempt(key) {
-    const map = getLockoutMap();
-    const rec = map[key] || { count: 0, lockedUntil: 0 };
-    rec.count = (rec.count || 0) + 1;
-    if (rec.count >= MAX_FAILED_ATTEMPTS) {
-      rec.lockedUntil = Date.now() + LOCKOUT_MS;
-      rec.count = 0;
-    }
-    map[key] = rec;
-    saveJSON(AUTH_KEYS.lockout, map);
-    return rec;
-  }
-
-  function clearFailedAttempts(key) {
-    const map = getLockoutMap();
-    if (map[key]) {
-      delete map[key];
-      saveJSON(AUTH_KEYS.lockout, map);
-    }
-  }
-
-  function createSeedUsers() {
-    const now = Date.now();
-    return [
-      {
-        id: 'u_admin',
-        name: 'Quản trị viên Canteen',
-        email: 'admin@gmail.com',
-        phone: '0900000001',
-        studentCode: 'ADMIN01',
-        role: 'admin',
-        active: true,
-        walletBalance: 0,
-        salt: 's_adm_01',
-        passwordHash: legacyHash('Admin@123', 's_adm_01'),
-        createdAt: now - 30 * 86400000
-      },
-      {
-        id: 'u_staff',
-        name: 'Nguyễn Văn Bếp',
-        email: 'nhanvien@gmail.com',
-        phone: '0900000002',
-        studentCode: 'NV01',
-        role: 'staff',
-        active: true,
-        walletBalance: 0,
-        salt: 's_stf_02',
-        passwordHash: legacyHash('Nhanvien@123', 's_stf_02'),
-        createdAt: now - 15 * 86400000
-      },
-      {
-        id: 'u_customer',
-        name: 'Trần Hoàng Nam',
-        email: 'khachhang@gmail.com',
-        phone: '0900000003',
-        studentCode: '2210348',
-        role: 'customer',
-        active: true,
-        walletBalance: 0,
-        salt: 's_cus_03',
-        passwordHash: legacyHash('Khach@123', 's_cus_03'),
-        createdAt: now - 7 * 86400000
-      }
-    ];
-  }
-
-  function ensureUsers() {
-    let users = loadJSON(AUTH_KEYS.users, null);
-    if (!Array.isArray(users) || users.length === 0) {
-      users = createSeedUsers();
-      saveJSON(AUTH_KEYS.users, users);
-      try { localStorage.setItem('ctech_wallet_zero_v1', '1'); } catch { /* ignore */ }
-    } else {
-      let changed = false;
-      let forceZero = false;
-      try { forceZero = localStorage.getItem('ctech_wallet_zero_v1') !== '1'; } catch { forceZero = false; }
-      users.forEach(u => {
-        if (forceZero) {
-          if (u.walletBalance !== 0) {
-            u.walletBalance = 0;
-            changed = true;
-          }
-        } else if (typeof u.walletBalance !== 'number' || Number.isNaN(u.walletBalance) || u.walletBalance < 0) {
-          u.walletBalance = 0;
-          changed = true;
-        }
-      });
-      if (forceZero) {
-        try { localStorage.setItem('ctech_wallet_zero_v1', '1'); } catch { /* ignore */ }
-      }
-      if (changed) saveJSON(AUTH_KEYS.users, users);
-    }
-    return users;
-  }
-
-  function getUsers() {
-    return ensureUsers();
-  }
-
-  function saveUsers(users) {
-    saveJSON(AUTH_KEYS.users, users);
-  }
-
-  function sanitizeUser(user) {
-    if (!user) return null;
-    const { passwordHash, salt, ...safe } = user;
-    return safe;
+  function onAuthChange(fn) {
+    if (typeof fn === 'function') authListeners.add(fn);
+    return () => authListeners.delete(fn);
   }
 
   function getCurrentUser() {
-    const sessionId = loadJSON(AUTH_KEYS.session, null);
-    if (!sessionId) return null;
-    const found = getUsers().find(u => u.id === sessionId);
-    if (!found || !found.active) {
-      localStorage.removeItem(AUTH_KEYS.session);
-      return null;
-    }
-    return sanitizeUser(found);
+    return currentUserCache;
   }
 
-  function checkDuplicate({ email, phone }, excludeUserId = null) {
+  function getWalletBalance(userId) {
+    if (currentUserCache && (!userId || userId === currentUserCache.id)) {
+      return Number(currentUserCache.walletBalance || 0);
+    }
+    const found = allUsersCache.find(u => u.id === userId);
+    return found ? Number(found.walletBalance || 0) : 0;
+  }
+
+  function listSafeUsers() {
+    return allUsersCache;
+  }
+
+  function checkDuplicate({ email, phone }) {
     const cleanEmail = normalizeEmail(email);
     const cleanPhone = normalizePhone(phone);
-    const users = getUsers();
-    const emailTaken = cleanEmail && users.some(u => u.id !== excludeUserId && normalizeEmail(u.email) === cleanEmail);
-    const phoneTaken = cleanPhone && users.some(u => u.id !== excludeUserId && normalizePhone(u.phone) === cleanPhone);
-    return { emailTaken: Boolean(emailTaken), phoneTaken: Boolean(phoneTaken) };
+    const emailTaken = Boolean(cleanEmail && allUsersCache.some(u => normalizeEmail(u.email) === cleanEmail));
+    const phoneTaken = Boolean(cleanPhone && allUsersCache.some(u => normalizePhone(u.phone) === cleanPhone));
+    return { emailTaken, phoneTaken };
   }
 
-  async function registerUser({ name, email, phone, password, confirmPassword, studentCode = '', role = 'customer', autoLogin = true }) {
+  async function refreshCurrentProfile(userId = null) {
+    const sb = window.CanteenDB?.client;
+    if (!sb) return null;
+    let uid = userId;
+    if (!uid) {
+      const { data } = await sb.auth.getUser();
+      uid = data?.user?.id || null;
+    }
+    if (!uid) {
+      currentUserCache = null;
+      return null;
+    }
+    const prof = await window.CanteenDB.fetchProfileById(uid);
+    if (prof && !prof.active) {
+      await sb.auth.signOut();
+      currentUserCache = null;
+      return null;
+    }
+    currentUserCache = prof;
+    return prof;
+  }
+
+  async function refreshAllUsers() {
+    if (!currentUserCache || (currentUserCache.role !== 'admin' && currentUserCache.role !== 'staff')) {
+      allUsersCache = currentUserCache ? [currentUserCache] : [];
+      return allUsersCache;
+    }
+    const res = await window.CanteenDB.fetchAllProfiles();
+    if (res.ok) {
+      allUsersCache = res.users;
+      const self = res.users.find(u => u.id === currentUserCache.id);
+      if (self) currentUserCache = self;
+    }
+    return allUsersCache;
+  }
+
+  async function initSession() {
+    const sb = window.CanteenDB?.client;
+    if (!sb) return null;
+    try {
+      const { data } = await sb.auth.getSession();
+      const user = data?.session?.user || null;
+      if (user) {
+        await refreshCurrentProfile(user.id);
+        await refreshAllUsers();
+      } else {
+        currentUserCache = null;
+        allUsersCache = [];
+      }
+
+      sb.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session?.user) {
+          currentUserCache = null;
+          allUsersCache = [];
+          notifyListeners();
+          return;
+        }
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+          await refreshCurrentProfile(session.user.id);
+          await refreshAllUsers();
+          notifyListeners();
+        }
+      });
+    } catch {
+      currentUserCache = null;
+    }
+    return currentUserCache;
+  }
+
+  function translateAuthError(msg) {
+    const m = String(msg || '').toLowerCase();
+    if (m.includes('invalid login credentials')) return 'Gmail hoặc mật khẩu không chính xác.';
+    if (m.includes('email not confirmed')) return 'Gmail chưa được xác nhận. Vui lòng mở hộp thư Gmail để bấm link xác nhận rồi đăng nhập.';
+    if (m.includes('user already registered') || m.includes('already exists')) return 'Gmail này đã được đăng ký trước đó. Không thể tạo tài khoản lặp lại!';
+    if (m.includes('rate limit')) return 'Bạn thao tác hơi nhanh, vui lòng thử lại sau ít phút.';
+    return msg || 'Có lỗi xảy ra khi xác thực.';
+  }
+
+  async function registerUser({ name, email, phone, password, confirmPassword, studentCode = '', autoLogin = true }) {
+    const sb = window.CanteenDB?.client;
+    if (!sb) return { ok: false, message: 'Chưa kết nối được máy chủ Supabase.' };
+
     const cleanName = String(name || '').trim().slice(0, 80);
     const cleanEmail = normalizeEmail(email);
     const cleanPhone = normalizePhone(phone);
     const cleanCode = String(studentCode || '').trim().slice(0, 30);
 
-    if (cleanName.length < 2) {
-      return { ok: false, field: 'name', message: 'Vui lòng nhập họ và tên hợp lệ (tối thiểu 2 ký tự).' };
-    }
-    if (!isValidGmail(cleanEmail)) {
-      return { ok: false, field: 'email', message: 'Vui lòng dùng địa chỉ Gmail hợp lệ (kết thúc bằng @gmail.com).' };
-    }
-    if (!isValidPhone(cleanPhone)) {
-      return { ok: false, field: 'phone', message: 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.' };
-    }
+    if (cleanName.length < 2) return { ok: false, field: 'name', message: 'Vui lòng nhập họ và tên hợp lệ (tối thiểu 2 ký tự).' };
+    if (!isValidGmail(cleanEmail)) return { ok: false, field: 'email', message: 'Vui lòng dùng địa chỉ Gmail hợp lệ (kết thúc bằng @gmail.com).' };
+    if (!isValidPhone(cleanPhone)) return { ok: false, field: 'phone', message: 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.' };
     const pwErr = validatePasswordStrength(password);
-    if (pwErr) {
-      return { ok: false, field: 'password', message: pwErr };
-    }
+    if (pwErr) return { ok: false, field: 'password', message: pwErr };
     if (confirmPassword !== undefined && password !== confirmPassword) {
       return { ok: false, field: 'confirmPassword', message: 'Mật khẩu nhập lại không khớp.' };
     }
 
-    const dup = checkDuplicate({ email: cleanEmail, phone: cleanPhone });
-    if (dup.emailTaken && dup.phoneTaken) {
-      return { ok: false, field: 'both', message: 'Gmail và số điện thoại này đều đã được đăng ký. Không thể tạo tài khoản lặp lại!' };
-    }
-    if (dup.emailTaken) {
-      return { ok: false, field: 'email', message: `Gmail "${cleanEmail}" đã tồn tại. Không thể tạo tài khoản lặp lại!` };
-    }
-    if (dup.phoneTaken) {
-      return { ok: false, field: 'phone', message: `Số điện thoại "${cleanPhone}" đã được sử dụng. Không thể tạo tài khoản lặp lại!` };
+    // Cloud duplicate check
+    const dup = await window.CanteenDB.checkDuplicateCloud(cleanEmail, cleanPhone);
+    if (dup) {
+      if (dup.emailTaken && dup.phoneTaken) {
+        return { ok: false, field: 'both', message: 'Gmail và số điện thoại này đều đã được đăng ký!' };
+      }
+      if (dup.emailTaken) {
+        return { ok: false, field: 'email', message: `Gmail "${cleanEmail}" đã tồn tại. Không thể tạo tài khoản lặp lại!` };
+      }
+      if (dup.phoneTaken) {
+        return { ok: false, field: 'phone', message: `Số điện thoại "${cleanPhone}" đã được đăng ký!` };
+      }
     }
 
-    const validRole = ROLE_META[role] ? role : 'customer';
-    const salt = generateSalt();
-    const passwordHash = await hashPasswordV2(password, salt);
-    const newUser = {
-      id: `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
-      name: cleanName,
+    const clientToUse = autoLogin ? sb : (window.CanteenDB.createEphemeralClient() || sb);
+    const { data, error } = await clientToUse.auth.signUp({
       email: cleanEmail,
-      phone: cleanPhone,
-      studentCode: cleanCode,
-      role: validRole,
-      active: true,
-      walletBalance: 0,
-      salt,
-      passwordHash,
-      createdAt: Date.now()
-    };
+      password,
+      options: {
+        data: {
+          full_name: cleanName,
+          phone: cleanPhone,
+          student_code: cleanCode
+        }
+      }
+    });
 
-    const users = getUsers();
-    users.push(newUser);
-    saveUsers(users);
-    if (autoLogin) saveJSON(AUTH_KEYS.session, newUser.id);
-    return { ok: true, user: sanitizeUser(newUser) };
+    if (error) {
+      return { ok: false, message: translateAuthError(error.message) };
+    }
+
+    const createdUser = data?.user;
+    if (!createdUser) {
+      return { ok: false, message: 'Không tạo được tài khoản. Vui lòng thử lại.' };
+    }
+
+    // If email confirmation is ON and session is null
+    if (autoLogin && !data.session) {
+      return {
+        ok: true,
+        needsEmailConfirm: true,
+        user: null,
+        message: 'Đã tạo tài khoản! Vui lòng mở Gmail bấm link xác nhận để hoàn tất đăng nhập.'
+      };
+    }
+
+    if (autoLogin && data.session) {
+      // Ensure profile row exists (trigger already creates it, fallback safe insert)
+      let prof = await window.CanteenDB.fetchProfileById(createdUser.id);
+      if (!prof) {
+        await sb.from('canteen_profiles').insert({
+          id: createdUser.id,
+          full_name: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          student_code: cleanCode,
+          role: 'customer',
+          wallet_balance: 0,
+          is_active: true
+        });
+        prof = await window.CanteenDB.fetchProfileById(createdUser.id);
+      }
+      currentUserCache = prof;
+      await refreshAllUsers();
+      return { ok: true, user: prof };
+    }
+
+    // Admin created a user via ephemeral client — refresh list and try returning the created profile
+    await refreshAllUsers();
+    return {
+      ok: true,
+      user: { id: createdUser.id, name: cleanName, email: cleanEmail, phone: cleanPhone, role: 'customer' },
+      needsEmailConfirm: !data.session
+    };
   }
 
   async function loginUser({ identifier, password }) {
-    const raw = String(identifier || '').trim();
-    if (!raw || !password) {
-      return { ok: false, message: 'Vui lòng nhập Gmail/SĐT và mật khẩu.' };
+    const sb = window.CanteenDB?.client;
+    if (!sb) return { ok: false, message: 'Chưa kết nối được máy chủ Supabase.' };
+
+    const rawId = String(identifier || '').trim();
+    const pw = String(password || '');
+    if (!rawId || !pw) return { ok: false, message: 'Vui lòng nhập đầy đủ Gmail và mật khẩu.' };
+
+    const cleanEmail = normalizeEmail(rawId);
+    if (!cleanEmail.includes('@')) {
+      return { ok: false, message: 'Vui lòng đăng nhập bằng địa chỉ Gmail đã đăng ký (VD: khachhang@gmail.com).' };
     }
 
-    const lockKey = normalizeEmail(raw) || normalizePhone(raw);
-    const lockSec = getLockoutRemainingSec(lockKey);
-    if (lockSec > 0) {
-      return { ok: false, message: `Bạn đã nhập sai quá ${MAX_FAILED_ATTEMPTS} lần. Tài khoản tạm khóa bảo vệ, vui lòng thử lại sau ${lockSec} giây.` };
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: cleanEmail,
+      password: pw
+    });
+
+    if (error) {
+      return { ok: false, message: translateAuthError(error.message) };
     }
 
-    const cleanEmail = normalizeEmail(raw);
-    const cleanPhone = normalizePhone(raw);
-    const users = getUsers();
-    const found = users.find(
-      u => normalizeEmail(u.email) === cleanEmail || (cleanPhone.length >= 9 && normalizePhone(u.phone) === cleanPhone)
-    );
-
-    if (!found) {
-      recordFailedAttempt(lockKey);
-      return { ok: false, message: 'Gmail/SĐT hoặc mật khẩu không chính xác.' };
+    const prof = await refreshCurrentProfile(data.user.id);
+    if (!prof) {
+      await sb.auth.signOut();
+      return { ok: false, message: 'Tài khoản này chưa có hồ sơ hoặc đã bị Admin khóa.' };
     }
-    if (!found.active) {
-      return { ok: false, message: 'Tài khoản này đang bị khóa bởi Admin. Vui lòng liên hệ quầy quản lý.' };
-    }
-
-    const check = await verifyPassword(password, found);
-    if (!check.ok) {
-      const rec = recordFailedAttempt(lockKey);
-      const left = Math.max(0, MAX_FAILED_ATTEMPTS - (rec.count || 0));
-      if (rec.lockedUntil && rec.lockedUntil > Date.now()) {
-        return { ok: false, message: `Nhập sai ${MAX_FAILED_ATTEMPTS} lần liên tiếp. Đã tạm khóa đăng nhập trong 60 giây để chống dò mật khẩu.` };
-      }
-      return { ok: false, message: `Gmail/SĐT hoặc mật khẩu không chính xác. (Còn ${left} lần thử)` };
-    }
-
-    clearFailedAttempts(lockKey);
-
-    /* Automatically upgrade legacy hash to PBKDF2-SHA256 on successful login */
-    if (check.needsUpgrade) {
-      found.salt = generateSalt();
-      found.passwordHash = await hashPasswordV2(password, found.salt);
-      saveUsers(users);
-    }
-
-    saveJSON(AUTH_KEYS.session, found.id);
-    return { ok: true, user: sanitizeUser(found) };
+    await refreshAllUsers();
+    return { ok: true, user: prof };
   }
 
-  async function changePassword(userId, currentPassword, newPassword, confirmPassword) {
-    const users = getUsers();
-    const target = users.find(u => u.id === userId);
-    if (!target) return { ok: false, message: 'Không tìm thấy tài khoản.' };
+  async function logoutUser() {
+    const sb = window.CanteenDB?.client;
+    if (sb) {
+      try { await sb.auth.signOut(); } catch { /* ignore */ }
+    }
+    currentUserCache = null;
+    allUsersCache = [];
+  }
 
-    const check = await verifyPassword(currentPassword, target);
-    if (!check.ok) return { ok: false, message: 'Mật khẩu hiện tại không chính xác.' };
-
+  async function changePassword(userId, oldPassword, newPassword, confirmPassword) {
+    const sb = window.CanteenDB?.client;
+    if (!sb || !currentUserCache) return { ok: false, message: 'Vui lòng đăng nhập trước.' };
     const pwErr = validatePasswordStrength(newPassword);
     if (pwErr) return { ok: false, message: pwErr };
-    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
-      return { ok: false, message: 'Mật khẩu mới nhập lại không khớp.' };
-    }
-    if (currentPassword === newPassword) {
-      return { ok: false, message: 'Mật khẩu mới phải khác mật khẩu hiện tại.' };
-    }
+    if (newPassword !== confirmPassword) return { ok: false, message: 'Mật khẩu mới nhập lại không khớp.' };
 
-    target.salt = generateSalt();
-    target.passwordHash = await hashPasswordV2(newPassword, target.salt);
-    saveUsers(users);
+    // Verify old password by re-authenticating
+    const { error: checkErr } = await sb.auth.signInWithPassword({
+      email: currentUserCache.email,
+      password: oldPassword
+    });
+    if (checkErr) return { ok: false, message: 'Mật khẩu hiện tại không đúng.' };
+
+    const { error } = await sb.auth.updateUser({ password: newPassword });
+    if (error) return { ok: false, message: translateAuthError(error.message) };
     return { ok: true };
   }
 
-  function logout() {
-    localStorage.removeItem(AUTH_KEYS.session);
+  async function updateUserRole(targetUserId, newRole, actorId) {
+    if (targetUserId === actorId) return { ok: false, message: 'Không thể tự đổi vai trò của chính mình.' };
+    const res = await window.CanteenDB.updateProfileRoleCloud(targetUserId, newRole);
+    if (!res.ok) return { ok: false, message: res.message };
+    await refreshAllUsers();
+    return { ok: true, user: res.user };
   }
 
-  function toggleUserActive(userId, actorId) {
-    if (userId === actorId) return { ok: false, message: 'Bạn không thể tự khóa tài khoản của chính mình.' };
-    const users = getUsers();
-    const target = users.find(u => u.id === userId);
+  async function toggleUserActive(targetUserId, actorId) {
+    if (targetUserId === actorId) return { ok: false, message: 'Không thể tự khóa tài khoản của chính mình.' };
+    const target = allUsersCache.find(u => u.id === targetUserId);
     if (!target) return { ok: false, message: 'Không tìm thấy tài khoản.' };
-    target.active = !target.active;
-    saveUsers(users);
-    return { ok: true, user: sanitizeUser(target) };
+    const res = await window.CanteenDB.toggleProfileActiveCloud(targetUserId, !target.active);
+    if (!res.ok) return { ok: false, message: res.message };
+    await refreshAllUsers();
+    return { ok: true, user: res.user };
   }
 
-  function updateUserRole(userId, newRole, actorId) {
-    if (!ROLE_META[newRole]) return { ok: false, message: 'Vai trò không hợp lệ.' };
-    if (userId === actorId) return { ok: false, message: 'Bạn không thể tự hạ quyền của chính mình.' };
-    const users = getUsers();
-    const target = users.find(u => u.id === userId);
-    if (!target) return { ok: false, message: 'Không tìm thấy tài khoản.' };
-    target.role = newRole;
-    saveUsers(users);
-    return { ok: true, user: sanitizeUser(target) };
-  }
-
-  function listSafeUsers() {
-    return getUsers().map(sanitizeUser).sort((a, b) => b.createdAt - a.createdAt);
-  }
-
-  function getWalletBalance(userId) {
-    if (!userId) return 0;
-    const found = getUsers().find(u => u.id === userId);
-    return found ? Math.max(0, Number(found.walletBalance || 0)) : 0;
-  }
-
-  function adjustWalletBalance(userId, delta) {
-    const users = getUsers();
-    const target = users.find(u => u.id === userId);
-    if (!target) return { ok: false, message: 'Không tìm thấy tài khoản.' };
-    const amt = Number(delta || 0);
-    if (!Number.isFinite(amt) || Math.abs(amt) > 10000000) {
-      return { ok: false, message: 'Số tiền điều chỉnh không hợp lệ.' };
-    }
-    const next = Number(target.walletBalance || 0) + amt;
-    if (next < 0) return { ok: false, message: 'Số dư ví không đủ để trừ số tiền này.' };
-    target.walletBalance = Math.round(next);
-    saveUsers(users);
-    return { ok: true, user: sanitizeUser(target), balance: target.walletBalance };
+  async function adjustWalletBalance(targetUserId, delta) {
+    const res = await window.CanteenDB.adminAdjustWalletCloud(targetUserId, delta);
+    if (!res.ok) return { ok: false, message: res.message };
+    await refreshAllUsers();
+    return { ok: true, balance: res.newBalance };
   }
 
   window.CanteenAuth = {
     ROLE_META,
-    normalizeEmail,
-    normalizePhone,
     isValidGmail,
     isValidPhone,
+    normalizeEmail,
+    normalizePhone,
     validatePasswordStrength,
     checkDuplicate,
+    getCurrentUser,
+    getWalletBalance,
+    listSafeUsers,
+    initSession,
+    onAuthChange,
+    refreshCurrentProfile,
+    refreshAllUsers,
     registerUser,
     loginUser,
+    logoutUser,
     changePassword,
-    logout,
-    getCurrentUser,
-    listSafeUsers,
-    toggleUserActive,
     updateUserRole,
-    getWalletBalance,
+    toggleUserActive,
     adjustWalletBalance
   };
 })();

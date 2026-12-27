@@ -68,6 +68,7 @@
     if (!s) return false;
     if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(s)) return true;
     if (/^assets\/[a-z0-9_./-]+$/i.test(s) && !s.includes('..')) return true;
+    if (/^https:\/\/aqrqbdccaeynjovicjzi\.supabase\.co\/storage\/v1\/object\/public\/canteen-media\/[^\s"'<>]+$/i.test(s)) return true;
     return false;
   }
 
@@ -238,6 +239,7 @@
     prepDay: 'tomorrow',
     prepBufferPct: 10,
     trayStock: loadStorage(STORAGE_KEYS.trayStock, {}),
+    trayStatsCloud: null,
     quickPhotoTarget: null
   };
 
@@ -1147,8 +1149,8 @@
     showToast(`Áp dụng mã ${code} thành công!`, 'success');
   }
 
-  /* ---------- Place Order ---------- */
-  function handlePlaceOrder() {
+  /* ---------- Place Order (Atomic via Supabase RPC) ---------- */
+  async function handlePlaceOrder() {
     if (!state.cart.length) return;
     if (!state.currentUser) {
       closeCart();
@@ -1184,17 +1186,6 @@
       return;
     }
 
-    // Re-validate cart item prices & quantities against catalog to prevent client price tampering
-    state.cart = state.cart.map(it => {
-      const qty = Math.max(1, Math.min(99, Math.floor(Number(it.qty) || 1)));
-      const dish = state.dishes.find(d => d.id === it.dishId);
-      const combo = COMBOS.find(c => `combo_${c.id}` === it.key || c.id === it.dishId);
-      const trayTier = it.isTray ? TRAY_TIERS.find(t => t.id === it.trayTier) : null;
-      const basePrice = trayTier ? trayTier.price : (dish ? dish.price : (combo ? combo.price : Math.max(0, Number(it.unitPrice) || 0)));
-      const safePrice = Math.max(basePrice, Number(it.unitPrice) || basePrice);
-      return { ...it, qty, unitPrice: safePrice };
-    });
-
     const totals = getCartTotals();
     const currentBal = getActiveWalletBalance();
     if (paymentMethod === 'wallet' && currentBal < totals.total) {
@@ -1212,86 +1203,73 @@
     const tomorrowShort = getShortDate(1);
     const allTomorrow = hasTomorrowItem && state.cart.every(isTomorrowItem);
 
-    const newOrder = {
-      code: generateOrderCode(),
-      createdAt: Date.now(),
-      userId: state.currentUser.id,
-      customerName,
-      customerEmail: state.currentUser.email,
-      customerPhone,
-      customerCode,
-      deliveryMode,
+    const payload = {
+      customer_name: customerName,
+      customer_phone: customerPhone,
+      customer_code: customerCode,
+      delivery_mode: deliveryMode,
       building: deliveryMode === 'campus' ? building : (deliveryMode === 'pickup' ? 'N05' : ''),
       floor: deliveryMode === 'campus' ? floor : (deliveryMode === 'pickup' ? 'Tầng 1 (Căng tin)' : ''),
       room: deliveryMode === 'campus' ? room : (deliveryMode === 'pickup' ? 'Nhận tại quầy' : ''),
-      outsideAddress: deliveryMode === 'outside' ? outsideAddress : '',
-      shipTierLabel: deliveryMode === 'outside' ? totals.shipTierLabel : '',
-      distanceKm: deliveryMode === 'outside' ? totals.distanceKm : null,
-      customerLat: (deliveryMode === 'outside' && state.customerCoords) ? state.customerCoords.lat : null,
-      customerLng: (deliveryMode === 'outside' && state.customerCoords) ? state.customerCoords.lng : null,
-      mapsUrl,
-      forDate: hasTomorrowItem ? 'tomorrow' : 'today',
-      forDateIso: hasTomorrowItem ? getLocalIsoDate(1) : getLocalIsoDate(0),
-      forDateLabel: hasTomorrowItem ? tomorrowShort : getShortDate(0),
-      pickupSlot: allTomorrow ? `Ngày mai (${tomorrowShort}) · ${slotObj.label}` : slotObj.label,
-      paymentMethod,
+      outside_address: deliveryMode === 'outside' ? outsideAddress : '',
+      ship_tier_label: deliveryMode === 'outside' ? totals.shipTierLabel : '',
+      distance_km: deliveryMode === 'outside' ? totals.distanceKm : null,
+      customer_lat: (deliveryMode === 'outside' && state.customerCoords) ? state.customerCoords.lat : null,
+      customer_lng: (deliveryMode === 'outside' && state.customerCoords) ? state.customerCoords.lng : null,
+      maps_url: mapsUrl,
+      for_date: hasTomorrowItem ? 'tomorrow' : 'today',
+      for_date_iso: hasTomorrowItem ? getLocalIsoDate(1) : getLocalIsoDate(0),
+      for_date_label: hasTomorrowItem ? tomorrowShort : getShortDate(0),
+      pickup_slot: allTomorrow ? `Ngày mai (${tomorrowShort}) · ${slotObj.label}` : slotObj.label,
+      payment_method: paymentMethod,
+      promo_code: totals.promoCode,
       note,
-      status: 'pending',
-      reviewed: false,
-      items: state.cart.map(i => ({ ...i })),
-      subtotal: totals.subtotal,
-      discount: totals.discount,
-      promoCode: totals.promoCode,
-      deliveryFee: totals.deliveryFee,
-      total: totals.total
+      items: state.cart.map(i => ({ ...i }))
     };
 
     if (paymentMethod === 'vietqr') {
-      state.pendingQROrder = newOrder;
+      state.pendingQROrder = {
+        ...payload,
+        code: `TẠM-${Math.floor(1000 + Math.random() * 9000)}`,
+        customerName,
+        customerPhone,
+        total: totals.total
+      };
       closeCart();
-      openQRModal(newOrder);
+      openQRModal(state.pendingQROrder);
       return;
     }
-    if (paymentMethod === 'wallet') {
-      const deductRes = CanteenAuth.adjustWalletBalance(state.currentUser.id, -newOrder.total);
-      if (!deductRes.ok) {
-        showToast(deductRes.message, 'error');
-        return;
-      }
-      state.currentUser = deductRes.user;
-    }
-    finalizeOrder(newOrder);
+
+    await finalizeOrder(payload);
   }
 
-  function finalizeOrder(order) {
+  async function finalizeOrder(orderPayload) {
+    if (!window.CanteenDB || !window.CanteenDB.isConnected) {
+      showToast('Chưa kết nối được máy chủ Supabase.', 'error');
+      return;
+    }
+    const placeBtn = $('#placeOrderBtn');
+    if (placeBtn) placeBtn.disabled = true;
+    const res = await window.CanteenDB.placeOrderCloud(orderPayload);
+    if (placeBtn) placeBtn.disabled = false;
+    if (!res.ok) {
+      showToast(res.message || 'Không thể đặt đơn hàng. Vui lòng thử lại!', 'error');
+      return;
+    }
+    const order = res.order;
     state.orders.unshift(order);
-    // Increment sold count; auto-decrement stock ONLY for drinks (food & tray use Còn hàng / Hết hàng toggle)
-    order.items.forEach(it => {
-      const qty = Math.max(1, Number(it.qty || 1));
-      if (!it.isTray) {
-        const d = state.dishes.find(x => x.id === it.dishId);
-        if (d) {
-          d.orders = (d.orders || 0) + qty;
-          if (d.group === 'drink') {
-            const nextQty = Math.max(0, getDishStockQty(d) - qty);
-            d.stockQty = nextQty;
-            if (nextQty === 0) d.inStock = false;
-          }
-        }
-      }
-    });
     state.cart = [];
     state.appliedPromo = null;
     $('#promoInput').value = '';
     $('#promoFeedback').hidden = true;
     $('#orderNote').value = '';
+    await CanteenAuth.refreshCurrentProfile();
+    state.currentUser = CanteenAuth.getCurrentUser();
     persistAll();
+    await syncFromSupabase();
     updateCartUI();
     closeCart();
     openTicketModal(order);
-    renderMenu();
-    renderTrayBuilder();
-    if (state.view === 'kitchen') renderKitchen();
     showToast(`Đặt đơn #${order.code} thành công!`, 'success');
   }
 
@@ -1408,8 +1386,10 @@
     }).join('');
 
     $$('[data-delete-review]', listEl).forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         if (!isAdmin()) return;
+        const res = await window.CanteenDB.deleteReviewCloud(btn.dataset.deleteReview);
+        if (!res.ok) { showToast(res.message || 'Không xóa được đánh giá', 'error'); return; }
         state.reviews = state.reviews.filter(x => x.id !== btn.dataset.deleteReview);
         persistAll();
         renderReviewsPage();
@@ -1509,15 +1489,17 @@
       `;
     }).join('');
 
-    $$('[data-complete-order]', wrap).forEach(b => b.addEventListener('click', () => {
-      const o = state.orders.find(x => x.code === b.dataset.completeOrder);
-      if (!o) return;
-      o.status = 'completed';
+    $$('[data-complete-order]', wrap).forEach(b => b.addEventListener('click', async () => {
+      const code = b.dataset.completeOrder;
+      const res = await window.CanteenDB.confirmOrderReceivedCloud(code);
+      if (!res.ok) { showToast(res.message || 'Không cập nhật được đơn hàng', 'error'); return; }
+      const o = state.orders.find(x => x.code === code);
+      if (o) o.status = 'completed';
       persistAll();
       updateCartUI();
       renderOrders();
       if (state.view === 'kitchen') renderKitchen();
-      showToast(`Đơn #${o.code} đã hoàn thành!`, 'success');
+      showToast(`Đơn #${code} đã hoàn thành!`, 'success');
     }));
 
     $$('[data-open-ticket]', wrap).forEach(b => b.addEventListener('click', () => {
@@ -1599,19 +1581,23 @@
       `;
     }).join('');
 
-    $$('[data-advance-order]').forEach(btn => btn.addEventListener('click', () => {
+    $$('[data-advance-order]').forEach(btn => btn.addEventListener('click', async () => {
       const order = state.orders.find(o => o.code === btn.dataset.advanceOrder);
       if (!order) return;
       const next = STATUS_META[order.status].next;
       if (!next) return;
+      const res = await window.CanteenDB.updateOrderStatusCloud(order.code, next);
+      if (!res.ok) { showToast(res.message || 'Không cập nhật được trạng thái', 'error'); return; }
       order.status = next;
       persistAll(); updateCartUI(); renderKitchen();
       showToast(`Đơn #${order.code} → ${STATUS_META[next].label}`, 'success');
     }));
 
-    $$('[data-complete-now]').forEach(btn => btn.addEventListener('click', () => {
+    $$('[data-complete-now]').forEach(btn => btn.addEventListener('click', async () => {
       const order = state.orders.find(o => o.code === btn.dataset.completeNow);
       if (!order) return;
+      const res = await window.CanteenDB.confirmOrderReceivedCloud(order.code);
+      if (!res.ok) { showToast(res.message || 'Không hoàn thành được đơn', 'error'); return; }
       order.status = 'completed';
       persistAll(); updateCartUI(); renderKitchen();
       showToast(`Đã hoàn thành đơn #${order.code}!`, 'success');
@@ -1700,7 +1686,7 @@
       </tr>
     `).join('');
 
-    const applyQty = (key, nextVal) => {
+    const applyQty = async (key, nextVal) => {
       const [kind, id] = key.split(':');
       const qty = Math.max(0, Math.min(999, Math.floor(Number(nextVal) || 0)));
       if (kind !== 'tray') {
@@ -1710,6 +1696,8 @@
           d.inStock = qty > 0;
           persistAll();
           renderMenu();
+          const res = await window.CanteenDB.updateDishFields(id, { stockQty: qty, inStock: qty > 0 });
+          if (!res.ok) showToast(res.message || 'Lỗi đồng bộ số lượng lên Supabase', 'error');
         }
       }
       renderKitchen();
@@ -1729,35 +1717,43 @@
       applyQty(inp.dataset.qtyInput, inp.value);
     }));
 
-    $$('[data-toggle-daily]', tbody).forEach(btn => btn.addEventListener('click', () => {
+    $$('[data-toggle-daily]', tbody).forEach(btn => btn.addEventListener('click', async () => {
       const dish = state.dishes.find(x => x.id === btn.dataset.toggleDaily);
       if (!dish) return;
       dish.isDailySpecial = !dish.isDailySpecial;
       persistAll(); renderKitchen(); renderMenu();
+      const res = await window.CanteenDB.updateDishFields(dish.id, { isDailySpecial: dish.isDailySpecial });
+      if (!res.ok) { showToast(res.message || 'Lỗi đồng bộ lên Supabase', 'error'); return; }
       showToast(`${dish.name}: ${dish.isDailySpecial ? 'Đã đưa lên Thực đơn hôm nay' : 'Đã gỡ khỏi Thực đơn hôm nay'}`);
     }));
 
-    $$('[data-toggle-stock]', tbody).forEach(btn => btn.addEventListener('click', () => {
+    $$('[data-toggle-stock]', tbody).forEach(btn => btn.addEventListener('click', async () => {
       const [kind, id] = btn.dataset.toggleStock.split(':');
       if (kind === 'tray') {
         const cur = getTrayStock(id);
         const nextIn = !cur.inStock;
         setTrayStock(id, { inStock: nextIn });
         renderTrayBuilder();
+        renderKitchen();
+        const res = await window.CanteenDB.updateTrayDishFields(id, { inStock: nextIn });
+        if (!res.ok) { showToast(res.message || 'Lỗi đồng bộ trạng thái khay cơm', 'error'); return; }
         const td = findTrayDish(id);
         showToast(`${td ? td.name : id}: ${nextIn ? 'Còn hàng' : 'Hết hàng'}`);
       } else {
         const dish = state.dishes.find(x => x.id === id);
         if (!dish) return;
         dish.inStock = !dish.inStock;
+        const patch = { inStock: dish.inStock };
         if (dish.group === 'drink') {
           if (dish.inStock && getDishStockQty(dish) === 0) dish.stockQty = 10;
           if (!dish.inStock) dish.stockQty = 0;
+          patch.stockQty = dish.stockQty;
         }
-        persistAll(); renderMenu();
+        persistAll(); renderMenu(); renderKitchen();
+        const res = await window.CanteenDB.updateDishFields(dish.id, patch);
+        if (!res.ok) { showToast(res.message || 'Lỗi đồng bộ trạng thái món', 'error'); return; }
         showToast(`${dish.name}: ${dish.inStock ? 'Còn hàng' : 'Hết hàng'}`);
       }
-      renderKitchen();
     }));
 
     $$('[data-upload-photo]', tbody).forEach(btn => btn.addEventListener('click', () => {
@@ -1765,13 +1761,16 @@
       $('#quickRowPhotoInput').click();
     }));
 
-    $$('[data-delete-dish]', tbody).forEach(btn => btn.addEventListener('click', () => {
+    $$('[data-delete-dish]', tbody).forEach(btn => btn.addEventListener('click', async () => {
       if (!isAdmin()) return;
       const idx = state.dishes.findIndex(x => x.id === btn.dataset.deleteDish);
       if (idx === -1) return;
-      const removed = state.dishes.splice(idx, 1)[0];
+      const target = state.dishes[idx];
+      const res = await window.CanteenDB.deleteDish(target.id);
+      if (!res.ok) { showToast(res.message || 'Không xóa được món', 'error'); return; }
+      state.dishes.splice(idx, 1);
       persistAll(); renderKitchen(); renderMenu();
-      showToast(`Đã xóa "${removed.name}"`);
+      showToast(`Đã xóa "${target.name}"`);
     }));
 
     if (state.kitchenTab === 'prep') renderPrepDashboard();
@@ -1955,20 +1954,24 @@
       </div>
     `).join('');
 
-    $$('[data-approve-topup]', listEl).forEach(b => b.addEventListener('click', () => {
+    $$('[data-approve-topup]', listEl).forEach(b => b.addEventListener('click', async () => {
       const req = state.topupRequests.find(x => x.id === b.dataset.approveTopup);
       if (!req) return;
-      const res = CanteenAuth.adjustWalletBalance(req.userId, req.amount);
-      if (!res.ok) { showToast(res.message, 'error'); return; }
+      const res = await window.CanteenDB.approveTopupCloud(req.id);
+      if (!res.ok) { showToast(res.message || 'Không duyệt được yêu cầu nạp', 'error'); return; }
       req.status = 'approved';
-      persistAll(); updateCartUI(); renderUsersTable();
+      await CanteenAuth.refreshAllUsers();
+      state.currentUser = CanteenAuth.getCurrentUser();
+      updateCartUI(); renderUsersTable();
       showToast(`Đã duyệt cộng ${formatVND(req.amount)} vào ví ${req.userName}`, 'success');
     }));
-    $$('[data-reject-topup]', listEl).forEach(b => b.addEventListener('click', () => {
+    $$('[data-reject-topup]', listEl).forEach(b => b.addEventListener('click', async () => {
       const req = state.topupRequests.find(x => x.id === b.dataset.rejectTopup);
       if (!req) return;
+      const res = await window.CanteenDB.rejectTopupCloud(req.id);
+      if (!res.ok) { showToast(res.message || 'Không từ chối được yêu cầu', 'error'); return; }
       req.status = 'rejected';
-      persistAll(); renderUsersTable();
+      renderUsersTable();
       showToast(`Đã từ chối yêu cầu nạp ví của ${req.userName}`);
     }));
   }
@@ -2011,27 +2014,28 @@
       `;
     }).join('');
 
-    $$('[data-adjust-wallet]', tbody).forEach(btn => btn.addEventListener('click', () => {
+    $$('[data-adjust-wallet]', tbody).forEach(btn => btn.addEventListener('click', async () => {
       const uid = btn.dataset.adjustWallet;
       const uname = btn.dataset.userName;
       const raw = prompt(`Nhập số tiền nạp (số dương) hoặc trừ (số âm) cho ví của ${uname}:`, '50000');
       if (raw === null) return;
       const delta = Number(raw.replace(/[^\d-]/g, ''));
       if (!delta || Number.isNaN(delta)) { showToast('Số tiền không hợp lệ', 'error'); return; }
-      const res = CanteenAuth.adjustWalletBalance(uid, delta);
+      const res = await CanteenAuth.adjustWalletBalance(uid, delta);
       if (!res.ok) { showToast(res.message, 'error'); return; }
+      state.currentUser = CanteenAuth.getCurrentUser();
       updateCartUI(); renderUsersTable();
       showToast(`Đã cập nhật ví ${uname}: số dư mới ${formatVND(res.balance)}`, 'success');
     }));
 
-    $$('[data-change-role]', tbody).forEach(sel => sel.addEventListener('change', () => {
-      const res = CanteenAuth.updateUserRole(sel.dataset.changeRole, sel.value, state.currentUser.id);
+    $$('[data-change-role]', tbody).forEach(sel => sel.addEventListener('change', async () => {
+      const res = await CanteenAuth.updateUserRole(sel.dataset.changeRole, sel.value, state.currentUser.id);
       if (!res.ok) { showToast(res.message, 'error'); renderUsersTable(); return; }
       showToast(`Đã đổi vai trò ${res.user.name} → ${CanteenAuth.ROLE_META[res.user.role].label}`, 'success');
       renderUsersTable();
     }));
-    $$('[data-toggle-user]', tbody).forEach(btn => btn.addEventListener('click', () => {
-      const res = CanteenAuth.toggleUserActive(btn.dataset.toggleUser, state.currentUser.id);
+    $$('[data-toggle-user]', tbody).forEach(btn => btn.addEventListener('click', async () => {
+      const res = await CanteenAuth.toggleUserActive(btn.dataset.toggleUser, state.currentUser.id);
       if (!res.ok) { showToast(res.message, 'error'); return; }
       showToast(`${res.user.name}: ${res.user.active ? 'Đã mở khóa' : 'Đã khóa'}`);
       renderUsersTable();
@@ -2080,8 +2084,11 @@
     const isDrink = group === 'drink';
     const drinkWrap = $('#drinkOnlyFieldsWrap');
     const photoWrap = $('#dishPhotoWrap');
+    const photoTitle = $('#dishPhotoTitle');
     if (drinkWrap) drinkWrap.hidden = !isDrink;
-    if (photoWrap) photoWrap.hidden = isDrink;
+    // Photo upload (camera / gallery) is ALWAYS shown for BOTH food AND drinks!
+    if (photoWrap) photoWrap.hidden = false;
+    if (photoTitle) photoTitle.textContent = isDrink ? 'Hình ảnh đồ uống (chụp hoặc chọn ảnh)' : 'Hình ảnh món ăn (chụp hoặc chọn ảnh)';
     const priceEl = $('#newDishPrice');
     const prepEl = $('#newDishPrep');
     const qtyEl = $('#newDishStockQty');
@@ -2090,7 +2097,7 @@
     if (qtyEl) qtyEl.required = isDrink;
   }
 
-  function handleAddDishSubmit(e) {
+  async function handleAddDishSubmit(e) {
     e.preventDefault();
     const name = $('#newDishName').value.trim();
     const group = $('#newDishGroup').value;
@@ -2123,7 +2130,18 @@
       }
     }
 
-    state.dishes.unshift({
+    let imageUrl = '';
+    if (state.uploadedDishDataUrl) {
+      showToast('Đang tải ảnh lên Supabase Cloud...');
+      const up = await window.CanteenDB.uploadDishPhoto(state.uploadedDishDataUrl, isDrink ? 'drinks' : 'foods');
+      if (!up.ok) {
+        showToast(up.message || 'Không tải được ảnh lên máy chủ!', 'error');
+        return;
+      }
+      imageUrl = up.url;
+    }
+
+    const newDish = {
       id: `d_${Date.now()}`,
       name,
       group,
@@ -2132,17 +2150,24 @@
       price,
       prepTime,
       rating: 5.0,
-      orders: 1,
+      orders: 0,
       art,
-      customImage: isDrink ? '' : (state.uploadedDishDataUrl || ''),
+      customImage: imageUrl,
       optionSet: isDrink ? 'drink' : 'rice',
       badges: [{ text: 'Mới', type: 'new' }],
       isDailySpecial: true,
       inStock: isDrink ? stockQty > 0 : true,
       stockQty,
       desc
-    });
+    };
 
+    const res = await window.CanteenDB.upsertDish(newDish);
+    if (!res.ok) {
+      showToast(res.message || 'Không lưu được món lên Supabase (kiểm tra quyền Nhân viên/Admin)!', 'error');
+      return;
+    }
+
+    state.dishes.unshift(res.dish);
     state.uploadedDishDataUrl = '';
     if ($('#newDishPreviewWrap')) $('#newDishPreviewWrap').hidden = true;
     persistAll();
@@ -2152,7 +2177,7 @@
     syncNewDishFormFields();
     $('#addDishModal').hidden = true;
     document.body.style.overflow = '';
-    showToast(`Đã đăng "${name}" vào thực đơn!`, 'success');
+    showToast(`Đã đăng "${name}" lên Supabase Cloud!`, 'success');
   }
 
   /* ---------- Event Binding ---------- */
@@ -2233,15 +2258,19 @@
       if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
       showToast(`Đã sao chép: ${text}`, 'success');
     });
-    $('#qrPayLaterBtn').addEventListener('click', () => {
+    $('#qrPayLaterBtn').addEventListener('click', async () => {
       if (!state.pendingQROrder) return;
-      const o = state.pendingQROrder; o.paymentMethod = 'cash'; state.pendingQROrder = null;
-      closeQRModal(); finalizeOrder(o);
+      const o = { ...state.pendingQROrder, payment_method: 'cash' };
+      state.pendingQROrder = null;
+      closeQRModal();
+      await finalizeOrder(o);
     });
-    $('#qrConfirmPaidBtn').addEventListener('click', () => {
+    $('#qrConfirmPaidBtn').addEventListener('click', async () => {
       if (!state.pendingQROrder) return;
-      const o = state.pendingQROrder; state.pendingQROrder = null;
-      closeQRModal(); finalizeOrder(o);
+      const o = state.pendingQROrder;
+      state.pendingQROrder = null;
+      closeQRModal();
+      await finalizeOrder(o);
     });
 
     // Ticket
@@ -2261,23 +2290,21 @@
       $$('[data-rv-filter]').forEach(b => b.classList.toggle('active', b === btn));
       renderReviewsPage();
     }));
-    $('#newReviewForm').addEventListener('submit', e => {
+    $('#newReviewForm').addEventListener('submit', async e => {
       e.preventDefault();
       if (!state.currentUser) { openAuthModal('login', 'Đăng nhập để gửi đánh giá'); return; }
       const comment = $('#reviewCommentInput').value.trim();
       if (comment.length < 4) { showToast('Vui lòng viết nhận xét ít nhất 4 ký tự', 'error'); return; }
       const dishVal = $('#reviewDishSelect').value;
       const dishObj = state.dishes.find(d => d.id === dishVal);
-      state.reviews.unshift({
-        id: `rv_${Date.now()}`,
-        userId: state.currentUser.id,
-        userName: state.currentUser.name,
+      const res = await window.CanteenDB.submitReviewCloud({
         dishId: dishVal,
         dishName: dishObj ? dishObj.name : 'Dịch vụ & giao hàng chung',
         rating: state.pageReviewStar,
-        comment,
-        createdAt: Date.now()
+        comment
       });
+      if (!res.ok) { showToast(res.message || 'Không gửi được đánh giá', 'error'); return; }
+      state.reviews.unshift(res.review);
       persistAll();
       $('#reviewCommentInput').value = '';
       renderReviewsPage(); renderShowcaseRating(); renderMenu();
@@ -2291,23 +2318,20 @@
     }));
     $('#closeOrderReviewBtn').addEventListener('click', closeOrderReviewModal);
     $('#cancelOrderReviewBtn').addEventListener('click', closeOrderReviewModal);
-    $('#orderReviewForm').addEventListener('submit', e => {
+    $('#orderReviewForm').addEventListener('submit', async e => {
       e.preventDefault();
       const comment = $('#modalReviewComment').value.trim();
       const order = state.orders.find(o => o.code === state.reviewingOrderCode);
       if (!order || comment.length < 3) { showToast('Vui lòng nhập nhận xét của bạn', 'error'); return; }
-      const firstItem = order.items[0];
-      state.reviews.unshift({
-        id: `rv_${Date.now()}`,
-        userId: state.currentUser ? state.currentUser.id : 'guest',
-        userName: state.currentUser ? state.currentUser.name : order.customerName,
-        dishId: firstItem ? firstItem.dishId : 'service',
+      const res = await window.CanteenDB.submitReviewCloud({
+        dishId: order.items[0] ? order.items[0].dishId : 'service',
         dishName: order.items.map(i => i.name).join(', '),
         orderCode: order.code,
         rating: state.modalReviewStar,
-        comment,
-        createdAt: Date.now()
+        comment
       });
+      if (!res.ok) { showToast(res.message || 'Không gửi được đánh giá', 'error'); return; }
+      state.reviews.unshift(res.review);
       order.reviewed = true;
       persistAll();
       closeOrderReviewModal();
@@ -2329,11 +2353,14 @@
       $$('[data-inv-group]').forEach(b => b.classList.toggle('active', b === btn));
       renderKitchen();
     }));
-    $('#saveDailyNoteBtn').addEventListener('click', () => {
-      state.dailyNote = $('#dailyNoteInput').value.trim() || DEFAULT_DAILY_NOTE;
+    $('#saveDailyNoteBtn').addEventListener('click', async () => {
+      const nextNote = $('#dailyNoteInput').value.trim() || DEFAULT_DAILY_NOTE;
+      const res = await window.CanteenDB.saveDailyNote(nextNote, state.currentUser?.id);
+      if (!res.ok) { showToast(res.message || 'Không lưu được thông báo', 'error'); return; }
+      state.dailyNote = nextNote;
       persistAll();
       renderDailyBanner();
-      showToast('Đã cập nhật thông báo thực đơn hôm nay!', 'success');
+      showToast('Đã cập nhật thông báo thực đơn hôm nay lên Supabase!', 'success');
     });
 
     // Revenue range & CSV
@@ -2370,24 +2397,35 @@
       $('#newDishCameraFile').value = '';
     });
 
-    // Quick photo replace on any existing row (tray dish, food, or drink)
+    // Quick photo replace on any existing row (uploads straight to Supabase Storage!)
     $('#quickRowPhotoInput').addEventListener('change', async e => {
       const file = e.target.files && e.target.files[0];
       const target = state.quickPhotoTarget;
       e.target.value = '';
       if (!file || !target) return;
       try {
+        showToast('Đang nén & tải ảnh lên Supabase Cloud...');
         const dataUrl = await compressImageFile(file);
         const [kind, id] = target.split(':');
+        const up = await window.CanteenDB.uploadDishPhoto(dataUrl, kind === 'tray' ? 'tray' : 'dishes');
+        if (!up.ok) { showToast(up.message || 'Tải ảnh thất bại!', 'error'); return; }
         if (kind === 'tray') {
-          setTrayStock(id, { customImage: dataUrl });
+          const r = await window.CanteenDB.updateTrayDishFields(id, { customImage: up.url });
+          if (!r.ok) { showToast(r.message || 'Không lưu được ảnh khay cơm!', 'error'); return; }
+          setTrayStock(id, { customImage: up.url });
           renderTrayBuilder();
         } else {
           const d = state.dishes.find(x => x.id === id);
-          if (d) { d.customImage = dataUrl; persistAll(); renderMenu(); }
+          if (d) {
+            const r = await window.CanteenDB.updateDishFields(id, { customImage: up.url });
+            if (!r.ok) { showToast(r.message || 'Không lưu được ảnh món!', 'error'); return; }
+            d.customImage = up.url;
+            persistAll();
+            renderMenu();
+          }
         }
         renderKitchen();
-        showToast('Đã cập nhật ảnh món ăn!', 'success');
+        showToast('Đã cập nhật ảnh lên Supabase Cloud!', 'success');
       } catch {
         showToast('Không tải được ảnh, hãy thử lại với ảnh JPG/PNG/WebP', 'error');
       }
@@ -2410,38 +2448,38 @@
     $('#addDishModal').addEventListener('click', e => { if (e.target === $('#addDishModal')) closeAddDish(); });
     $('#addDishForm').addEventListener('submit', handleAddDishSubmit);
 
-    // Seed demo order
-    $('#seedDemoBtn').addEventListener('click', () => {
-      const dish = state.dishes.find(d => d.group === 'food') || state.dishes[0];
-      const drink = state.dishes.find(d => d.group === 'drink') || dish;
+    // Seed demo order directly in live Supabase
+    $('#seedDemoBtn').addEventListener('click', async () => {
+      if (!state.currentUser || !canAccessKitchen()) {
+        showToast('Chỉ Admin / Nhân viên mới tạo được đơn mẫu.', 'error');
+        return;
+      }
+      const dish = state.dishes.find(d => d.group === 'food' && d.inStock) || state.dishes[0];
+      const drink = state.dishes.find(d => d.group === 'drink' && d.inStock && getDishStockQty(d) > 0);
       const b = CTECH_BUILDINGS[Math.floor(Math.random() * 5)];
       const isOut = Math.random() > 0.7;
-      const subtotal = dish.price + drink.price;
-      const fee = isOut ? 15000 : CAMPUS_DELIVERY_FEE;
-      state.orders.unshift({
-        code: generateOrderCode(),
-        createdAt: Date.now(),
-        customerName: ['Phạm Gia Huy', 'Vũ Khánh Linh', 'Đỗ Minh Khôi', 'Nguyễn Thảo Vy'][Math.floor(Math.random() * 4)],
-        customerPhone: '0912345678',
-        customerCode: '2210888',
-        deliveryMode: isOut ? 'outside' : 'campus',
+      const items = [
+        { dishId: dish.id, name: dish.name, group: 'food', qty: 1, unitPrice: dish.price, summary: 'Tiêu chuẩn', art: dish.art }
+      ];
+      if (drink) items.push({ dishId: drink.id, name: drink.name, group: 'drink', qty: 1, unitPrice: drink.price, summary: 'Đá lạnh', art: drink.art });
+      const res = await window.CanteenDB.placeOrderCloud({
+        customer_name: ['Phạm Gia Huy', 'Vũ Khánh Linh', 'Đỗ Minh Khôi', 'Nguyễn Thảo Vy'][Math.floor(Math.random() * 4)],
+        customer_phone: '0912345678',
+        customer_code: '2210888',
+        delivery_mode: isOut ? 'outside' : 'campus',
         building: isOut ? '' : b.id,
         floor: isOut ? '' : b.floors[0],
         room: isOut ? '' : b.roomHints[0],
-        outsideAddress: isOut ? 'Số 12 Đường Trần Phú, Thường Tín' : '',
-        shipTierLabel: isOut ? '1 km – 2 km (TT. Thường Tín)' : '',
-        pickupSlot: PICKUP_SLOTS[0].label,
-        paymentMethod: Math.random() > 0.4 ? 'vietqr' : 'cash',
-        note: 'Gọi trước khi giao nhé',
-        status: 'pending',
-        items: [
-          { dishId: dish.id, name: dish.name, group: 'food', qty: 1, unitPrice: dish.price, summary: 'Tiêu chuẩn', art: dish.art },
-          { dishId: drink.id, name: drink.name, group: 'drink', qty: 1, unitPrice: drink.price, summary: 'Đá lạnh', art: drink.art }
-        ],
-        subtotal, discount: 0, promoCode: '', deliveryFee: fee, total: subtotal + fee
+        outside_address: isOut ? 'Số 12 Đường Trần Phú, Thường Tín' : '',
+        distance_km: isOut ? 2 : null,
+        pickup_slot: PICKUP_SLOTS[0].label,
+        payment_method: Math.random() > 0.4 ? 'vietqr' : 'cash',
+        note: 'Đơn mẫu kiểm tra hàng đợi bếp',
+        items
       });
-      persistAll(); updateCartUI(); renderKitchen();
-      showToast('Đã tạo 1 đơn mẫu mới vào hàng đợi bếp', 'success');
+      if (!res.ok) { showToast(res.message || 'Không tạo được đơn mẫu', 'error'); return; }
+      await syncFromSupabase();
+      showToast(`Đã tạo đơn mẫu #${res.order.code} trên Supabase!`, 'success');
     });
 
     // Auth & Account Menu
@@ -2465,7 +2503,9 @@
       e.preventDefault();
       const res = await CanteenAuth.loginUser({ identifier: $('#loginIdentifier').value, password: $('#loginPassword').value });
       if (!res.ok) { showAuthError(res.message); return; }
-      state.currentUser = res.user; updateAuthUI(); updateCartUI(); closeAuthModal(); $('#loginForm').reset();
+      state.currentUser = res.user;
+      await syncFromSupabase();
+      updateAuthUI(); updateCartUI(); closeAuthModal(); $('#loginForm').reset();
       showToast(`Xin chào ${res.user.name} (${CanteenAuth.ROLE_META[res.user.role].label})!`, 'success');
       const p = state.pendingActionAfterLogin; state.pendingActionAfterLogin = null;
       if (p === 'openCart') openCart();
@@ -2481,7 +2521,13 @@
         confirmPassword: $('#regConfirmPassword').value, role: 'customer', autoLogin: true
       });
       if (!res.ok) { showAuthError(res.message); updateRegisterHints(); return; }
-      state.currentUser = res.user; updateAuthUI(); updateCartUI(); closeAuthModal();
+      if (res.needsEmailConfirm) {
+        showAuthError(res.message || 'Vui lòng kiểm tra Gmail để xác nhận tài khoản rồi đăng nhập.');
+        return;
+      }
+      state.currentUser = res.user;
+      await syncFromSupabase();
+      updateAuthUI(); updateCartUI(); closeAuthModal();
       $('#registerForm').reset(); updateRegisterHints();
       showToast(`Đăng ký thành công! Chào mừng ${res.user.name}`, 'success');
       const p = state.pendingActionAfterLogin; state.pendingActionAfterLogin = null;
@@ -2527,9 +2573,15 @@
     $('#ddGoKitchenBtn').addEventListener('click', () => { $('#accountDropdown').hidden = true; setKitchenSubtab('queue'); switchView('kitchen'); });
     $('#ddGoRevenueBtn').addEventListener('click', () => { $('#accountDropdown').hidden = true; switchView('kitchen'); setKitchenSubtab('revenue'); });
     $('#ddGoUsersBtn').addEventListener('click', () => { $('#accountDropdown').hidden = true; switchView('kitchen'); setKitchenSubtab('users'); });
-    $('#logoutBtn').addEventListener('click', () => {
-      CanteenAuth.logout(); state.currentUser = null; $('#accountDropdown').hidden = true;
-      updateAuthUI(); updateCartUI(); switchView('menu'); showToast('Đã đăng xuất');
+    $('#logoutBtn').addEventListener('click', async () => {
+      await CanteenAuth.logoutUser();
+      state.currentUser = null;
+      state.orders = [];
+      state.topupRequests = [];
+      $('#accountDropdown').hidden = true;
+      updateAuthUI(); updateCartUI(); switchView('menu');
+      await syncFromSupabase();
+      showToast('Đã đăng xuất');
     });
 
     // Admin Users
@@ -2578,24 +2630,22 @@
         $('#topupQrContainer').innerHTML = renderDemoQR(`NAPVI-${state.currentUser.phone}-${val}`);
       }
     });
-    $('#submitTopupReqBtn').addEventListener('click', () => {
+    $('#submitTopupReqBtn').addEventListener('click', async () => {
       if (!state.currentUser) return;
       const amount = Math.floor(Number($('#topupAmountInput').value || 0));
       if (!Number.isFinite(amount) || amount < 10000 || amount > 5000000) {
         showToast('Số tiền nạp phải từ 10.000đ đến 5.000.000đ', 'error');
         return;
       }
-      state.topupRequests.unshift({
-        id: `tp_${Date.now()}`,
+      const res = await window.CanteenDB.submitTopupRequest({
         userId: state.currentUser.id,
         userName: state.currentUser.name,
         userPhone: state.currentUser.phone,
         amount,
-        note: `NAPVI ${state.currentUser.phone}`,
-        status: 'pending',
-        createdAt: Date.now()
+        note: `NAPVI ${state.currentUser.phone}`
       });
-      persistAll();
+      if (!res.ok) { showToast(res.message || 'Không gửi được yêu cầu nạp ví', 'error'); return; }
+      state.topupRequests.unshift(res.request);
       closeTopupModal();
       showToast(`Đã gửi yêu cầu nạp ${formatVND(amount)} — chờ Admin duyệt cộng ví!`, 'success');
     });
@@ -2627,25 +2677,61 @@
     });
   }
 
+  let syncTimer = null;
+  function scheduleSyncFromSupabase() {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { syncFromSupabase(); }, 350);
+  }
+
   async function syncFromSupabase() {
     if (!window.CanteenDB || !window.CanteenDB.isConnected) return;
     const res = await window.CanteenDB.fetchPublicBootstrap();
-    if (!res || !res.ok) return;
-    if (Array.isArray(res.dishes) && res.dishes.length > 0) {
-      state.dishes = res.dishes;
-      saveStorage(STORAGE_KEYS.dishes, state.dishes);
+    if (res && res.ok) {
+      if (Array.isArray(res.dishes) && res.dishes.length > 0) {
+        state.dishes = res.dishes;
+        saveStorage(STORAGE_KEYS.dishes, state.dishes);
+      }
+      if (Array.isArray(res.trayDishes) && res.trayDishes.length > 0) {
+        res.trayDishes.forEach(td => {
+          state.trayStock[td.id] = {
+            inStock: td.inStock !== false,
+            stockQty: 25,
+            customImage: td.customImage || ''
+          };
+        });
+        saveStorage(STORAGE_KEYS.trayStock, state.trayStock);
+      }
+      if (res.dailyNote) {
+        state.dailyNote = res.dailyNote;
+        saveStorage(STORAGE_KEYS.dailyNote, state.dailyNote);
+      }
+      if (Array.isArray(res.reviews)) {
+        state.reviews = res.reviews;
+        saveStorage(STORAGE_KEYS.reviews, state.reviews);
+      }
+      if (res.trayStats) {
+        state.trayStatsCloud = res.trayStats;
+      }
     }
-    if (res.dailyNote) {
-      state.dailyNote = res.dailyNote;
-      saveStorage(STORAGE_KEYS.dailyNote, state.dailyNote);
+
+    if (state.currentUser) {
+      const [ordersRes, topupRes] = await Promise.all([
+        window.CanteenDB.fetchOrders(),
+        window.CanteenDB.fetchTopupRequests()
+      ]);
+      if (ordersRes.ok) state.orders = ordersRes.orders;
+      if (topupRes.ok) state.topupRequests = topupRes.requests;
+      await CanteenAuth.refreshAllUsers();
+      state.currentUser = CanteenAuth.getCurrentUser();
     }
-    if (Array.isArray(res.reviews) && res.reviews.length > 0) {
-      state.reviews = res.reviews;
-      saveStorage(STORAGE_KEYS.reviews, state.reviews);
-    }
+
     renderDailyBanner();
     renderShowcaseRating();
     renderMenu();
+    renderTrayBuilder();
+    updateAuthUI();
+    updateCartUI();
+    if (state.view === 'orders') renderOrders();
     if (state.view === 'reviews') renderReviewsPage();
     if (state.view === 'kitchen') renderKitchen();
   }
@@ -2719,6 +2805,11 @@
   function renderTrayStatsBadge() {
     const el = $('#trayLiveStatBadge');
     if (!el) return;
+    if (state.trayStatsCloud && !canAccessKitchen()) {
+      const c = state.trayStatsCloud;
+      el.innerHTML = `Hôm nay: <strong>${Number(c.today_people || 0)}</strong> người · <strong>${Number(c.today_trays || 0)}</strong> suất &nbsp;|&nbsp; Ngày mai: <strong>${Number(c.tomorrow_people || 0)}</strong> người · <strong>${Number(c.tomorrow_trays || 0)}</strong> suất`;
+      return;
+    }
     const todaySt = getTrayStatsForDay('today');
     const tomorrowSt = getTrayStatsForDay('tomorrow');
     el.innerHTML = `Hôm nay: <strong>${todaySt.peopleCount}</strong> người · <strong>${todaySt.totalTrays}</strong> suất &nbsp;|&nbsp; Ngày mai: <strong>${tomorrowSt.peopleCount}</strong> người · <strong>${tomorrowSt.totalTrays}</strong> suất`;
@@ -3008,7 +3099,9 @@
     });
   }
 
-  function init() {
+  async function init() {
+    state.orders = [];
+    state.topupRequests = [];
     initLocationSelectors();
     renderSlotControls();
     renderDailyBanner();
@@ -3021,9 +3114,18 @@
     updateCartUI();
     bindEvents();
     bindTrayEvents();
-    syncFromSupabase();
+
+    // Initialize real Supabase Auth session & live Realtime sync
+    state.currentUser = await CanteenAuth.initSession();
+    CanteenAuth.onAuthChange(user => {
+      state.currentUser = user;
+      updateAuthUI();
+      updateCartUI();
+      scheduleSyncFromSupabase();
+    });
+    await syncFromSupabase();
     if (window.CanteenDB && window.CanteenDB.isConnected) {
-      window.CanteenDB.subscribePublicMenu(() => { syncFromSupabase(); });
+      window.CanteenDB.subscribeAll(() => { scheduleSyncFromSupabase(); });
     }
   }
 
