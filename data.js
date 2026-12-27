@@ -96,7 +96,7 @@ const CTECH_BUILDINGS = [
   }
 ];
 
-const CAMPUS_DELIVERY_FEE = 3000;
+const CAMPUS_DELIVERY_FEE = 2000;
 
 /* Exact GPS coordinates of CTECH Campus — 60 QL1A, Thường Tín, Hà Nội */
 const CTECH_COORDS = {
@@ -105,28 +105,77 @@ const CTECH_COORDS = {
   label: 'CTECH Canteen · Tòa N05 (60 QL1A, Thường Tín, Hà Nội)'
 };
 
-/* Transparent distance-based outside shipping formula */
+/* Transparent distance-based outside shipping formula: 1km = +1.000đ */
 const OUTSIDE_SHIP_CONFIG = {
-  baseKm: 1,         // first 1 km
-  baseFee: 10000,    // 10.000đ for first 1 km
-  perExtraKm: 5000,  // +5.000đ per additional km
+  perKmFee: 1000,    // cứ 1 km thêm 1.000đ
+  minFee: 1000,      // tối thiểu 1.000đ
   roadFactor: 1.25   // approximate driving distance vs straight line
 };
 
 function calcOutsideShipFee(distanceKm) {
   const km = Math.max(0.1, Number(distanceKm) || 0);
-  if (km <= OUTSIDE_SHIP_CONFIG.baseKm) return OUTSIDE_SHIP_CONFIG.baseFee;
-  const extra = (km - OUTSIDE_SHIP_CONFIG.baseKm) * OUTSIDE_SHIP_CONFIG.perExtraKm;
-  return Math.round((OUTSIDE_SHIP_CONFIG.baseFee + extra) / 1000) * 1000;
+  return Math.max(OUTSIDE_SHIP_CONFIG.minFee, Math.ceil(km) * OUTSIDE_SHIP_CONFIG.perKmFee);
 }
 
 /* Fallback presets only if GPS & map cannot be used */
 const OUTSIDE_SHIP_TIERS = [
-  { id: 'd1', km: 0.8, label: 'Dưới 1 km (~0.8 km)', fee: 10000 },
-  { id: 'd2', km: 1.5, label: 'Khoảng 1.5 km (TT. Thường Tín)', fee: 13000 },
-  { id: 'd3', km: 3.0, label: 'Khoảng 3 km', fee: 20000 },
-  { id: 'd4', km: 5.0, label: 'Khoảng 5 km', fee: 30000 },
-  { id: 'd5', km: 7.0, label: 'Khoảng 7 km', fee: 40000 }
+  { id: 'd1', km: 1, label: 'Trong vòng 1 km', fee: 1000 },
+  { id: 'd2', km: 2, label: 'Khoảng 2 km (TT. Thường Tín)', fee: 2000 },
+  { id: 'd3', km: 3, label: 'Khoảng 3 km', fee: 3000 },
+  { id: 'd4', km: 5, label: 'Khoảng 5 km', fee: 5000 },
+  { id: 'd5', km: 7, label: 'Khoảng 7 km', fee: 7000 }
+];
+
+/* ========== 2 SUẤT CƠM KHAY INOX 5 NGĂN (ĐỒNG BỘ KHAY-XANH) ========== */
+const TRAY_TIERS = [
+  {
+    id: 's324',
+    name: 'Suất 32.400đ',
+    short: '32,4k',
+    price: 32400,
+    manCount: 3,
+    rauCount: 1,
+    canhCount: 1,
+    desc: '3 món mặn + 1 món rau + cơm trắng + canh miễn phí'
+  },
+  {
+    id: 's374',
+    name: 'Suất 37.400đ',
+    short: '37,4k',
+    price: 37400,
+    manCount: 4,
+    rauCount: 1,
+    canhCount: 1,
+    desc: '4 món mặn + 1 món rau + cơm trắng + canh miễn phí'
+  }
+];
+
+const TRAY_DISHES = [
+  /* 12 Món mặn */
+  { id: 'tm-trung-cut', type: 'man', name: 'Trứng cút kho', portion: '5 quả', img: 'assets/khay/trung-cut-kho.webp' },
+  { id: 'tm-cha-ca', type: 'man', name: 'Chả cá rán', portion: '3 miếng', img: 'assets/khay/cha-ca.webp' },
+  { id: 'tm-xuc-xich', type: 'man', name: 'Xúc xích rán', portion: '2 cái thái khoanh', img: 'assets/khay/xuc-xich.webp' },
+  { id: 'tm-thit-kho', type: 'man', name: 'Thịt kho', portion: '4 miếng', img: 'assets/khay/thit-kho.webp' },
+  { id: 'tm-ga-ran', type: 'man', name: 'Gà rán', portion: '2 miếng', img: 'assets/khay/ga-ran-khay.webp' },
+  { id: 'tm-trung-ran', type: 'man', name: 'Trứng rán', portion: '3 miếng', img: 'assets/khay/trung-ran.webp' },
+  { id: 'tm-nem-ran', type: 'man', name: 'Nem rán', portion: '2 cái cắt đôi', img: 'assets/khay/nem-ran.webp' },
+  { id: 'tm-suon-nuong', type: 'man', name: 'Sườn nướng', portion: '1 miếng', img: 'assets/khay/suon-nuong.webp' },
+  { id: 'tm-ca-kho', type: 'man', name: 'Cá kho', portion: '1 khúc', img: 'assets/khay/ca-kho.webp' },
+  { id: 'tm-tom-rim', type: 'man', name: 'Tôm rim', portion: '5 con', img: 'assets/khay/tom-rim.webp' },
+  { id: 'tm-dau-nhoi', type: 'man', name: 'Đậu nhồi thịt', portion: '2 miếng', img: 'assets/khay/dau-nhoi.webp' },
+  { id: 'tm-dau-ran', type: 'man', name: 'Đậu rán', portion: '4 miếng', img: 'assets/khay/dau-ran.webp' },
+
+  /* 6 Món rau */
+  { id: 'tr-rau-muong', type: 'rau', name: 'Rau muống xào tỏi', portion: '1 phần', img: 'assets/khay/rau-muong.webp' },
+  { id: 'tr-bap-cai', type: 'rau', name: 'Bắp cải xào', portion: '1 phần', img: 'assets/khay/bap-cai.webp' },
+  { id: 'tr-dau-co-ve', type: 'rau', name: 'Đậu cô ve xào', portion: '1 phần', img: 'assets/khay/dau-co-ve.webp' },
+  { id: 'tr-gia-do', type: 'rau', name: 'Giá đỗ xào', portion: '1 phần', img: 'assets/khay/gia-do.webp' },
+  { id: 'tr-ngo-xao', type: 'rau', name: 'Ngô xào', portion: '1 phần', img: 'assets/khay/ngo-xao.webp' },
+  { id: 'tr-dua-gop', type: 'rau', name: 'Dưa góp', portion: '1 phần', img: 'assets/khay/dua-gop.webp' },
+
+  /* 2 Món canh miễn phí */
+  { id: 'tc-canh-trung', type: 'canh', name: 'Canh trứng cà chua', portion: '1 bát', img: 'assets/khay/bat-canh-trung.webp', thumb: 'assets/khay/canh-trung.webp' },
+  { id: 'tc-canh-bap-cai', type: 'canh', name: 'Canh bắp cải cuộn thịt', portion: '1 bát', img: 'assets/khay/bat-canh-bap-cai.webp', thumb: 'assets/khay/canh-bap-cai.webp' }
 ];
 
 const STALLS = [
@@ -688,14 +737,25 @@ function createSeedOrders() {
       note: 'Để riêng nước mắm',
       status: 'preparing',
       items: [
-        { dishId: 'd1', name: 'Cơm tấm sườn bì chả', group: 'food', qty: 1, unitPrice: 41000, summary: 'Phần tiêu chuẩn · +Trứng ốp la', art: 'com-tam' },
+        {
+          dishId: 'tray_s324',
+          name: 'Khay cơm Suất 32.400đ',
+          group: 'food',
+          isTray: true,
+          trayTier: 's324',
+          trayChoices: { man: ['tm-suon-nuong', 'tm-ga-ran', 'tm-trung-cut'], rau: ['tr-rau-muong'], canh: 'tc-canh-trung' },
+          qty: 2,
+          unitPrice: 32400,
+          summary: 'Mặn: Sườn nướng, Gà rán, Trứng cút kho · Rau: Rau muống xào tỏi · Canh: Canh trứng cà chua',
+          art: 'com-tam'
+        },
         { dishId: 'dr1', name: 'Trà thái', group: 'drink', qty: 1, unitPrice: 11000, summary: 'Đá lạnh · 70% đường', art: 'tra-thai' }
       ],
-      subtotal: 52000,
-      discount: 5200,
-      promoCode: 'CTECH10',
-      deliveryFee: 3000,
-      total: 49800
+      subtotal: 75800,
+      discount: 0,
+      promoCode: '',
+      deliveryFee: 2000,
+      total: 77800
     },
     {
       code: 'CT-4815',
@@ -710,22 +770,71 @@ function createSeedOrders() {
       floor: '',
       room: '',
       outsideAddress: 'Số 28 Ngõ 12, TT. Thường Tín, Hà Nội',
-      shipTierLabel: '1 km – 2 km (TT. Thường Tín)',
+      shipTierLabel: 'Khoảng 2 km',
+      distanceKm: 2,
       pickupSlot: 'Giờ trưa ca 1 (11:30)',
       paymentMethod: 'cash',
       note: 'Gọi trước khi tới cổng ngõ',
       status: 'pending',
       items: [
-        { dishId: 'd3', name: 'Phở bò tái nạm', group: 'food', qty: 1, unitPrice: 38000, summary: 'Tô thường', art: 'pho-bo' },
+        {
+          dishId: 'tray_s374',
+          name: 'Khay cơm Suất 37.400đ',
+          group: 'food',
+          isTray: true,
+          trayTier: 's374',
+          trayChoices: { man: ['tm-thit-kho', 'tm-cha-ca', 'tm-nem-ran', 'tm-tom-rim'], rau: ['tr-bap-cai'], canh: 'tc-canh-bap-cai' },
+          qty: 1,
+          unitPrice: 37400,
+          summary: 'Mặn: Thịt kho, Chả cá rán, Nem rán, Tôm rim · Rau: Bắp cải xào · Canh: Canh bắp cải cuộn thịt',
+          art: 'com-ga'
+        },
         { dishId: 'dr6', name: 'Cacao muối nóng', group: 'drink', qty: 1, unitPrice: 27000, summary: 'Nóng ấm · 70% đường', art: 'ca-cao' }
       ],
-      subtotal: 65000,
+      subtotal: 64400,
       discount: 0,
       promoCode: '',
-      deliveryFee: 15000,
-      total: 80000
+      deliveryFee: 2000,
+      total: 66400
     },
-    /* Historical completed orders for rich Admin revenue analytics */
+    {
+      code: 'CT-4820',
+      createdAt: now - 35 * 60 * 1000,
+      userId: 'u_guest_5',
+      customerName: 'Hoàng Gia Khánh',
+      customerEmail: 'giakhanh@gmail.com',
+      customerPhone: '0988111222',
+      customerCode: '2310444',
+      deliveryMode: 'campus',
+      building: 'N03',
+      floor: 'Tầng 1',
+      room: 'P.102 - Thực hành Trang điểm',
+      outsideAddress: '',
+      shipTierLabel: '',
+      pickupSlot: 'Giờ trưa ca 1 (11:30)',
+      paymentMethod: 'vietqr',
+      note: '',
+      status: 'ready',
+      items: [
+        {
+          dishId: 'tray_s324',
+          name: 'Khay cơm Suất 32.400đ',
+          group: 'food',
+          isTray: true,
+          trayTier: 's324',
+          trayChoices: { man: ['tm-ga-ran', 'tm-xuc-xich', 'tm-dau-ran'], rau: ['tr-gia-do'], canh: 'tc-canh-trung' },
+          qty: 3,
+          unitPrice: 32400,
+          summary: 'Mặn: Gà rán, Xúc xích rán, Đậu rán · Rau: Giá đỗ xào · Canh: Canh trứng cà chua',
+          art: 'com-tam'
+        }
+      ],
+      subtotal: 97200,
+      discount: 0,
+      promoCode: '',
+      deliveryFee: 2000,
+      total: 99200
+    },
     {
       code: 'CT-4790',
       createdAt: now - 1 * day - 3600000,
@@ -746,14 +855,25 @@ function createSeedOrders() {
       status: 'completed',
       reviewed: true,
       items: [
-        { dishId: 'd2', name: 'Cơm gà xối mỡ giòn', group: 'food', qty: 2, unitPrice: 38000, summary: 'Phần tiêu chuẩn', art: 'com-ga' },
+        {
+          dishId: 'tray_s374',
+          name: 'Khay cơm Suất 37.400đ',
+          group: 'food',
+          isTray: true,
+          trayTier: 's374',
+          trayChoices: { man: ['tm-suon-nuong', 'tm-thit-kho', 'tm-ca-kho', 'tm-dau-nhoi'], rau: ['tr-dau-co-ve'], canh: 'tc-canh-bap-cai' },
+          qty: 2,
+          unitPrice: 37400,
+          summary: 'Mặn: Sườn nướng, Thịt kho, Cá kho, Đậu nhồi thịt · Rau: Đậu cô ve xào · Canh: Canh bắp cải cuộn thịt',
+          art: 'com-ga'
+        },
         { dishId: 'dr10', name: 'Sữa tươi trân châu', group: 'drink', qty: 2, unitPrice: 27000, summary: 'Đá lạnh · 70% đường', art: 'tra-sua' }
       ],
-      subtotal: 130000,
-      discount: 13000,
-      promoCode: 'CTECH10',
-      deliveryFee: 3000,
-      total: 120000
+      subtotal: 128800,
+      discount: 0,
+      promoCode: '',
+      deliveryFee: 2000,
+      total: 130800
     },
     {
       code: 'CT-4765',
@@ -774,71 +894,25 @@ function createSeedOrders() {
       note: '',
       status: 'completed',
       items: [
-        { dishId: 'd5', name: 'Bánh mì thịt nướng đặc biệt', group: 'food', qty: 3, unitPrice: 22000, summary: 'Ít cay vừa ăn', art: 'banh-mi' },
-        { dishId: 'dr2', name: 'Trà chanh', group: 'drink', qty: 3, unitPrice: 11000, summary: 'Đá lạnh · 70% đường', art: 'tra-chanh' }
+        {
+          dishId: 'tray_s324',
+          name: 'Khay cơm Suất 32.400đ',
+          group: 'food',
+          isTray: true,
+          trayTier: 's324',
+          trayChoices: { man: ['tm-cha-ca', 'tm-nem-ran', 'tm-trung-ran'], rau: ['tr-ngo-xao'], canh: 'tc-canh-trung' },
+          qty: 2,
+          unitPrice: 32400,
+          summary: 'Mặn: Chả cá rán, Nem rán, Trứng rán · Rau: Ngô xào · Canh: Canh trứng cà chua',
+          art: 'com-tam'
+        },
+        { dishId: 'dr2', name: 'Trà chanh', group: 'drink', qty: 2, unitPrice: 11000, summary: 'Đá lạnh · 70% đường', art: 'tra-chanh' }
       ],
-      subtotal: 99000,
+      subtotal: 86800,
       discount: 5000,
       promoCode: 'CANTEEN5K',
       deliveryFee: 0,
-      total: 94000
-    },
-    {
-      code: 'CT-4740',
-      createdAt: now - 3 * day - 5400000,
-      userId: 'u_guest_3',
-      customerName: 'Đỗ Lan Hương',
-      customerEmail: 'lanhuong@gmail.com',
-      customerPhone: '0933445566',
-      customerCode: '2310112',
-      deliveryMode: 'campus',
-      building: 'N04',
-      floor: 'Tầng 2',
-      room: 'Trung tâm Ngoại ngữ (Tầng 2)',
-      outsideAddress: '',
-      shipTierLabel: '',
-      pickupSlot: 'Giờ trưa ca 2 (12:15)',
-      paymentMethod: 'vietqr',
-      note: '',
-      status: 'completed',
-      items: [
-        { dishId: 'd7', name: 'Gà rán sốt cay ngọt', group: 'food', qty: 2, unitPrice: 28000, summary: 'Phần vừa', art: 'ga-ran' },
-        { dishId: 'dr8', name: 'Sữa chua mứt vải', group: 'drink', qty: 1, unitPrice: 27000, summary: 'Đá lạnh', art: 'tra-dao' },
-        { dishId: 'dr5', name: 'Cacao Cafe', group: 'drink', qty: 1, unitPrice: 27000, summary: 'Đá lạnh', art: 'cafe' }
-      ],
-      subtotal: 110000,
-      discount: 0,
-      promoCode: '',
-      deliveryFee: 3000,
-      total: 113000
-    },
-    {
-      code: 'CT-4711',
-      createdAt: now - 4 * day - 3600000,
-      userId: 'u_guest_4',
-      customerName: 'Vũ Đức Anh',
-      customerEmail: 'ducanh@gmail.com',
-      customerPhone: '0966778899',
-      customerCode: '2210777',
-      deliveryMode: 'outside',
-      building: '',
-      floor: '',
-      room: '',
-      outsideAddress: 'Gần cây xăng Thường Tín, QL1A',
-      shipTierLabel: 'Dưới 1 km (quanh số 60 QL1A)',
-      pickupSlot: 'Ra chơi chiều (15:00)',
-      paymentMethod: 'cash',
-      note: '',
-      status: 'completed',
-      items: [
-        { dishId: 'd1', name: 'Cơm tấm sườn bì chả', group: 'food', qty: 2, unitPrice: 35000, summary: 'Phần tiêu chuẩn', art: 'com-tam' },
-        { dishId: 'dr1', name: 'Trà thái', group: 'drink', qty: 2, unitPrice: 11000, summary: 'Đá lạnh', art: 'tra-thai' }
-      ],
-      subtotal: 92000,
-      discount: 0,
-      promoCode: '',
-      deliveryFee: 10000,
-      total: 102000
+      total: 81800
     }
   ];
 }

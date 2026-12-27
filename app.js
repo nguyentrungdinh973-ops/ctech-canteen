@@ -9,7 +9,7 @@
   const STORAGE_KEYS = {
     dishes: 'ctech_canteen_dishes_v2',
     cart: 'ctech_canteen_cart_v2',
-    orders: 'ctech_canteen_orders_v2',
+    orders: 'ctech_canteen_orders_v3',
     reviews: 'ctech_canteen_reviews_v2',
     dailyNote: 'ctech_canteen_daily_note_v2',
     topupRequests: 'ctech_canteen_topup_v2',
@@ -197,7 +197,13 @@
     pendingQROrder: null,
     pendingActionAfterLogin: null,
     currentUser: CanteenAuth.getCurrentUser(),
-    uploadedDishDataUrl: ''
+    uploadedDishDataUrl: '',
+    trayTierId: 's324',
+    trayMan: ['tm-suon-nuong', 'tm-ga-ran', 'tm-trung-cut'],
+    trayRau: ['tr-rau-muong'],
+    trayCanh: 'tc-canh-trung',
+    trayQty: 1,
+    prepBufferPct: 10
   };
 
   function persistAll() {
@@ -316,9 +322,7 @@
     $('#distanceResultBox').hidden = false;
     $('#calcDistanceText').textContent = `~${roadKm.toFixed(1)} km`;
     $('#calcFeeText').textContent = formatVND(fee);
-    $('#calcFormulaText').textContent = roadKm <= 1
-      ? `≤ 1 km: phí cơ bản ${formatVND(OUTSIDE_SHIP_CONFIG.baseFee)} · ~${mins} phút`
-      : `10.000đ km đầu + ${(roadKm - 1).toFixed(1)} km × 5.000đ · ~${mins} phút`;
+    $('#calcFormulaText').textContent = `Cứ 1 km thêm ${formatVND(OUTSIDE_SHIP_CONFIG.perKmFee)} (${Math.ceil(roadKm)} km × 1.000đ) · ~${mins} phút`;
     $('#calcMapsLink').href = mapsUrl;
 
     const status = $('#gpsStatusText');
@@ -464,6 +468,7 @@
     state.kitchenTab = tab;
     $$('[data-kitchen-tab]').forEach(b => b.classList.toggle('active', b.dataset.kitchenTab === tab));
     $$('.kitchen-panel').forEach(p => p.classList.toggle('active', p.id === `kitchen-${tab}`));
+    if (tab === 'prep') renderPrepDashboard();
     if (tab === 'revenue' && isAdmin()) renderRevenueDashboard();
     if (tab === 'users' && isAdmin()) renderUsersTable();
   }
@@ -1077,7 +1082,8 @@
       const qty = Math.max(1, Math.min(99, Math.floor(Number(it.qty) || 1)));
       const dish = state.dishes.find(d => d.id === it.dishId);
       const combo = COMBOS.find(c => `combo_${c.id}` === it.key || c.id === it.dishId);
-      const basePrice = dish ? dish.price : (combo ? combo.price : Math.max(0, Number(it.unitPrice) || 0));
+      const trayTier = it.isTray ? TRAY_TIERS.find(t => t.id === it.trayTier) : null;
+      const basePrice = trayTier ? trayTier.price : (dish ? dish.price : (combo ? combo.price : Math.max(0, Number(it.unitPrice) || 0)));
       const safePrice = Math.max(basePrice, Number(it.unitPrice) || basePrice);
       return { ...it, qty, unitPrice: safePrice };
     });
@@ -1159,6 +1165,8 @@
     updateCartUI();
     closeCart();
     openTicketModal(order);
+    renderTrayStatsBadge();
+    if (state.view === 'kitchen' && state.kitchenTab === 'prep') renderPrepDashboard();
     showToast(`Đặt đơn #${order.code} thành công!`, 'success');
   }
 
@@ -1520,6 +1528,7 @@
       showToast(`Đã xóa "${removed.name}"`);
     }));
 
+    if (state.kitchenTab === 'prep') renderPrepDashboard();
     if (isAdmin() && state.kitchenTab === 'revenue') renderRevenueDashboard();
     if (isAdmin() && state.kitchenTab === 'users') renderUsersTable();
   }
@@ -2343,17 +2352,310 @@
     if (state.view === 'kitchen') renderKitchen();
   }
 
+  /* ---------- 5-Compartment Stainless Steel Tray Builder ---------- */
+  function getActiveTrayTier() {
+    return TRAY_TIERS.find(t => t.id === state.trayTierId) || TRAY_TIERS[0];
+  }
+
+  function findTrayDish(id) {
+    return TRAY_DISHES.find(d => d.id === id) || null;
+  }
+
+  function getTodayTrayStats() {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const todayOrders = state.orders.filter(o => o.createdAt >= startOfToday.getTime() && o.status !== 'cancelled');
+    const peopleSet = new Set();
+    let totalTrays = 0;
+    let count324 = 0;
+    let count374 = 0;
+    const dishCounts = {};
+
+    TRAY_DISHES.forEach(d => { dishCounts[d.id] = 0; });
+
+    todayOrders.forEach(o => {
+      let hasTray = false;
+      (o.items || []).forEach(it => {
+        if (!it.isTray) return;
+        hasTray = true;
+        const qty = Number(it.qty || 1);
+        totalTrays += qty;
+        if (it.trayTier === 's374') count374 += qty;
+        else count324 += qty;
+
+        const ch = it.trayChoices || {};
+        (ch.man || []).forEach(id => { dishCounts[id] = (dishCounts[id] || 0) + qty; });
+        (ch.rau || []).forEach(id => { dishCounts[id] = (dishCounts[id] || 0) + qty; });
+        if (ch.canh) dishCounts[ch.canh] = (dishCounts[ch.canh] || 0) + qty;
+      });
+      if (hasTray) {
+        const personKey = o.customerPhone || o.customerEmail || o.userId || o.customerName;
+        if (personKey) peopleSet.add(personKey);
+      }
+    });
+
+    return {
+      peopleCount: peopleSet.size,
+      totalTrays,
+      count324,
+      count374,
+      dishCounts
+    };
+  }
+
+  function renderTrayStatsBadge() {
+    const el = $('#trayLiveStatBadge');
+    if (!el) return;
+    const st = getTodayTrayStats();
+    el.innerHTML = `Hôm nay: <strong>${st.peopleCount}</strong> người · <strong>${st.totalTrays}</strong> suất cơm (${st.count324} suất 32,4k · ${st.count374} suất 37,4k)`;
+  }
+
+  function renderTrayBuilder() {
+    const tier = getActiveTrayTier();
+    $$('[data-tray-tier]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.trayTier === tier.id);
+    });
+
+    // Enforce quota when switching down from 4 to 3 meat dishes
+    if (state.trayMan.length > tier.manCount) {
+      state.trayMan = state.trayMan.slice(0, tier.manCount);
+    }
+
+    // Top 3 small compartments (man-0, man-1, man-2)
+    [0, 1, 2].forEach(idx => {
+      const slotEl = $(`[data-slot="man-${idx}"]`);
+      if (!slotEl) return;
+      const dish = findTrayDish(state.trayMan[idx]);
+      slotEl.innerHTML = dish
+        ? `<img class="slot-dish-img" src="${escapeHTML(dish.img)}" alt="${escapeHTML(dish.name)}"><span class="inox-cell-tag">${escapeHTML(dish.name)}</span>`
+        : `<span class="inox-empty-label">Món mặn ${idx + 1}<br>+ Chọn</span>`;
+    });
+
+    // Extra 4th meat slot (only for 37.400đ tray)
+    const man4El = $('#inoxMan4Slot');
+    if (man4El) {
+      if (tier.manCount >= 4) {
+        man4El.hidden = false;
+        const d4 = findTrayDish(state.trayMan[3]);
+        man4El.classList.toggle('filled', Boolean(d4));
+        man4El.innerHTML = d4
+          ? `<img src="${escapeHTML(d4.img)}" alt="${escapeHTML(d4.name)}" title="Bấm để bỏ ${escapeHTML(d4.name)}">`
+          : `<span class="inox-empty-label" style="font-size:0.62rem;">Mặn 4<br>+</span>`;
+      } else {
+        man4El.hidden = true;
+      }
+    }
+
+    // Veg compartment (rau-0)
+    const rauEl = $('[data-slot="rau-0"]');
+    if (rauEl) {
+      const rauDish = findTrayDish(state.trayRau[0]);
+      rauEl.innerHTML = rauDish
+        ? `<img class="slot-dish-img" src="${escapeHTML(rauDish.img)}" alt="${escapeHTML(rauDish.name)}"><span class="inox-cell-tag">${escapeHTML(rauDish.name)}</span>`
+        : `<span class="inox-empty-label">Món rau<br>+ Chọn</span>`;
+    }
+
+    // Soup bowl beside tray (canh-0)
+    const soupEl = $('#inoxSoupSlot');
+    if (soupEl) {
+      const soupDish = findTrayDish(state.trayCanh);
+      soupEl.innerHTML = soupDish
+        ? `<img src="${escapeHTML(soupDish.img)}" alt="${escapeHTML(soupDish.name)}"><span class="inox-cell-tag">${escapeHTML(soupDish.name.replace('Canh ', ''))}</span>`
+        : `<span class="inox-empty-label">Canh<br>+ Chọn</span>`;
+    }
+
+    // Progress pills
+    const pMan = $('#progMan');
+    const pRau = $('#progRau');
+    const pCanh = $('#progCanh');
+    pMan.textContent = `Món mặn: ${state.trayMan.length}/${tier.manCount}`;
+    pMan.classList.toggle('done', state.trayMan.length === tier.manCount);
+    pRau.textContent = `Món rau: ${state.trayRau.length}/${tier.rauCount}`;
+    pRau.classList.toggle('done', state.trayRau.length === tier.rauCount);
+    pCanh.textContent = `Canh miễn phí: ${state.trayCanh ? 1 : 0}/1`;
+    pCanh.classList.toggle('done', Boolean(state.trayCanh));
+    $('#pickerManQuota').textContent = `(chọn ${tier.manCount} món)`;
+
+    // Render 3 pan pickers
+    const renderPan = (d, selected) => `
+      <button type="button" class="pan-btn ${selected ? 'selected' : ''}" data-pick-dish="${d.id}">
+        ${selected ? '<span class="pan-check">✓</span>' : ''}
+        <img src="${escapeHTML(d.thumb || d.img)}" alt="${escapeHTML(d.name)}" loading="lazy">
+        <strong>${escapeHTML(d.name)}</strong>
+        <small>${escapeHTML(d.portion)}</small>
+      </button>
+    `;
+
+    $('#trayManGrid').innerHTML = TRAY_DISHES.filter(d => d.type === 'man').map(d => renderPan(d, state.trayMan.includes(d.id))).join('');
+    $('#trayRauGrid').innerHTML = TRAY_DISHES.filter(d => d.type === 'rau').map(d => renderPan(d, state.trayRau.includes(d.id))).join('');
+    $('#trayCanhGrid').innerHTML = TRAY_DISHES.filter(d => d.type === 'canh').map(d => renderPan(d, state.trayCanh === d.id)).join('');
+
+    $$('[data-pick-dish]').forEach(btn => {
+      btn.addEventListener('click', () => handlePickTrayDish(btn.dataset.pickDish));
+    });
+
+    $('#trayQtyValue').textContent = state.trayQty;
+    $('#addTrayToCartBtn').textContent = `Thêm ${state.trayQty > 1 ? state.trayQty + ' suất' : 'suất cơm'} · ${formatVND(tier.price * state.trayQty)}`;
+    renderTrayStatsBadge();
+  }
+
+  function handlePickTrayDish(dishId) {
+    const dish = findTrayDish(dishId);
+    if (!dish) return;
+    const tier = getActiveTrayTier();
+
+    if (dish.type === 'man') {
+      const idx = state.trayMan.indexOf(dishId);
+      if (idx !== -1) {
+        state.trayMan.splice(idx, 1);
+      } else if (state.trayMan.length < tier.manCount) {
+        state.trayMan.push(dishId);
+      } else {
+        showToast(`Suất ${tier.name} chỉ chọn tối đa ${tier.manCount} món mặn. Bấm 1 món trên khay để bỏ bớt trước nhé!`, 'error');
+        return;
+      }
+    } else if (dish.type === 'rau') {
+      state.trayRau = state.trayRau[0] === dishId ? [] : [dishId];
+    } else if (dish.type === 'canh') {
+      state.trayCanh = state.trayCanh === dishId ? '' : dishId;
+    }
+    renderTrayBuilder();
+  }
+
+  function handleAddTrayToCart() {
+    const tier = getActiveTrayTier();
+    if (state.trayMan.length < tier.manCount) {
+      showToast(`Vui lòng chọn đủ ${tier.manCount} món mặn (đang chọn ${state.trayMan.length}/${tier.manCount})`, 'error');
+      return;
+    }
+    if (state.trayRau.length < tier.rauCount) {
+      showToast('Vui lòng chọn 1 món rau cho khay cơm nhé!', 'error');
+      return;
+    }
+    const manNames = state.trayMan.map(id => findTrayDish(id)?.name || id);
+    const rauNames = state.trayRau.map(id => findTrayDish(id)?.name || id);
+    const canhName = state.trayCanh ? (findTrayDish(state.trayCanh)?.name || '') : 'Không lấy canh';
+    const summary = `Mặn: ${manNames.join(', ')} · Rau: ${rauNames.join(', ')} · Canh: ${canhName}`;
+    const key = `tray_${tier.id}__${state.trayMan.slice().sort().join(',')}__${state.trayRau.join(',')}__${state.trayCanh}`;
+
+    addToCart({
+      key,
+      dishId: `tray_${tier.id}`,
+      name: `Khay cơm ${tier.name}`,
+      group: 'food',
+      isTray: true,
+      trayTier: tier.id,
+      trayChoices: { man: [...state.trayMan], rau: [...state.trayRau], canh: state.trayCanh },
+      unitPrice: tier.price,
+      qty: state.trayQty,
+      summary,
+      art: 'com-tam',
+      customImage: findTrayDish(state.trayMan[0])?.img || ''
+    });
+    state.trayQty = 1;
+    renderTrayBuilder();
+  }
+
+  function renderPrepDashboard() {
+    const labelEl = $('#prepDateLabel');
+    if (labelEl) labelEl.textContent = getTodayLabel();
+    const st = getTodayTrayStats();
+    const buf = Number(state.prepBufferPct || 0);
+    const factor = 1 + buf / 100;
+    const suggestTotal = Math.ceil(st.totalTrays * factor);
+
+    $('#prepKpis').innerHTML = `
+      <div class="kpi-card"><div class="kpi-label">Số người đặt cơm hôm nay</div><div class="kpi-value accent">${st.peopleCount} người</div></div>
+      <div class="kpi-card"><div class="kpi-label">Tổng số suất hôm nay</div><div class="kpi-value green">${st.totalTrays} suất</div></div>
+      <div class="kpi-card"><div class="kpi-label">Suất 32,4k / Suất 37,4k</div><div class="kpi-value blue">${st.count324} / ${st.count374}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Gợi ý nấu ngày mai (+${buf}%)</div><div class="kpi-value amber">~${suggestTotal} suất</div></div>
+    `;
+
+    const maxCount = Math.max(...Object.values(st.dishCounts), 1);
+    const rows = TRAY_DISHES
+      .map(d => ({ ...d, count: st.dishCounts[d.id] || 0 }))
+      .sort((a, b) => b.count - a.count);
+
+    $('#prepTableBody').innerHTML = rows.map(r => {
+      const suggest = r.count > 0 ? Math.ceil(r.count * factor) : 0;
+      const typeLabel = r.type === 'man' ? 'Món mặn' : (r.type === 'rau' ? 'Món rau' : 'Canh');
+      const badgeCls = r.type === 'man' ? 'role-admin' : (r.type === 'rau' ? 'role-customer' : 'role-staff');
+      return `
+        <tr>
+          <td><div class="inv-dish-cell"><div class="inv-thumb"><img src="${escapeHTML(r.thumb || r.img)}" alt="${escapeHTML(r.name)}" style="width:100%;height:100%;object-fit:contain;"></div><strong>${escapeHTML(r.name)}</strong></div></td>
+          <td><span class="role-badge ${badgeCls}">${typeLabel}</span></td>
+          <td><strong>${r.count}</strong> phần</td>
+          <td><strong class="text-accent">${suggest} phần</strong></td>
+          <td style="min-width:140px;"><div class="bd-track"><div class="bd-fill ${r.type === 'rau' ? 'gold' : (r.type === 'canh' ? 'blue' : '')}" style="width:${r.count / maxCount * 100}%"></div></div></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function bindTrayEvents() {
+    $$('[data-tray-tier]').forEach(btn => btn.addEventListener('click', () => {
+      state.trayTierId = btn.dataset.trayTier;
+      renderTrayBuilder();
+    }));
+
+    $$('#inoxTray [data-slot], #inoxSoupSlot').forEach(slotEl => {
+      slotEl.addEventListener('click', () => {
+        const s = slotEl.dataset.slot;
+        if (s.startsWith('man-')) {
+          const idx = Number(s.split('-')[1]);
+          if (state.trayMan[idx]) { state.trayMan.splice(idx, 1); renderTrayBuilder(); }
+        } else if (s === 'rau-0' && state.trayRau.length) {
+          state.trayRau = []; renderTrayBuilder();
+        } else if (s === 'canh-0' && state.trayCanh) {
+          state.trayCanh = ''; renderTrayBuilder();
+        }
+      });
+    });
+
+    $('#trayQuickFillBtn').addEventListener('click', () => {
+      const tier = getActiveTrayTier();
+      const poolMan = TRAY_DISHES.filter(d => d.type === 'man').map(d => d.id);
+      state.trayMan = poolMan.sort(() => 0.5 - Math.random()).slice(0, tier.manCount);
+      const poolRau = TRAY_DISHES.filter(d => d.type === 'rau').map(d => d.id);
+      state.trayRau = [poolRau[Math.floor(Math.random() * poolRau.length)]];
+      const poolCanh = TRAY_DISHES.filter(d => d.type === 'canh').map(d => d.id);
+      state.trayCanh = poolCanh[Math.floor(Math.random() * poolCanh.length)];
+      renderTrayBuilder();
+      showToast('Đã xếp gợi ý nhanh vào khay cơm!', 'success');
+    });
+
+    $('#trayClearBtn').addEventListener('click', () => {
+      state.trayMan = []; state.trayRau = []; state.trayCanh = '';
+      renderTrayBuilder();
+    });
+
+    $('#trayQtyMinus').addEventListener('click', () => {
+      if (state.trayQty > 1) { state.trayQty--; renderTrayBuilder(); }
+    });
+    $('#trayQtyPlus').addEventListener('click', () => {
+      state.trayQty++; renderTrayBuilder();
+    });
+    $('#addTrayToCartBtn').addEventListener('click', handleAddTrayToCart);
+
+    $('#prepBufferSelect').addEventListener('change', e => {
+      state.prepBufferPct = Number(e.target.value || 0);
+      renderPrepDashboard();
+    });
+  }
+
   function init() {
     initLocationSelectors();
     renderSlotControls();
     renderDailyBanner();
     renderShowcaseRating();
     renderCombos();
+    renderTrayBuilder();
     renderFilterChips();
     renderMenu();
     updateAuthUI();
     updateCartUI();
     bindEvents();
+    bindTrayEvents();
     syncFromSupabase();
     if (window.CanteenDB && window.CanteenDB.isConnected) {
       window.CanteenDB.subscribePublicMenu(() => { syncFromSupabase(); });

@@ -104,7 +104,7 @@
           <div class="hero-copy">
             <span class="hero-eyebrow">● Đang mở cửa · 06:30 – 17:30 · Tầng 1 Tòa N05</span>
             <h1>Đặt món tại CTECH Canteen,<br>giao tận phòng học & ngoài trường</h1>
-            <p>Cơm nóng, bún phở từ quầy bếp và đầy đủ đồ uống <strong>Coffee Shop &amp; Cake</strong>. Ghi rõ tòa/phòng trong trường (ship chỉ 3.000đ) hoặc địa chỉ ngoài trường theo khoảng cách.</p>
+            <p>Tự chọn <strong>Khay cơm inox 5 ngăn</strong> (suất <strong>32.400đ</strong> &amp; <strong>37.400đ</strong>) kèm đầy đủ đồ uống <strong>Coffee Shop &amp; Cake</strong>. Giao trong trường chỉ <strong>2.000đ</strong>, ngoài trường cứ <strong>1 km thêm 1.000đ</strong>!</p>
             <div class="hero-cta-row">
               <button class="btn btn-gold" id="heroOrderNowBtn" type="button">
                 Đặt món ngay
@@ -116,16 +116,16 @@
             </div>
             <div class="hero-metrics">
               <div class="metric">
-                <strong>N01 – N05</strong>
-                <span>Giao tận phòng học</span>
+                <strong>2.000đ</strong>
+                <span>Ship trong trường</span>
               </div>
               <div class="metric">
-                <strong>3.000đ</strong>
-                <span>Phí ship nội khu</span>
+                <strong>1.000đ/km</strong>
+                <span>Ship ngoài trường</span>
               </div>
               <div class="metric">
-                <strong>CTECH10</strong>
-                <span>Giảm 10% hôm nay</span>
+                <strong>32,4k · 37,4k</strong>
+                <span>2 suất khay cơm inox</span>
               </div>
             </div>
           </div>
@@ -152,7 +152,7 @@
             <span class="guide-num">2</span>
             <div>
               <strong>Chọn địa điểm giao</strong>
-              <small>Tại quầy (0đ), trong trường chọn Tòa &amp; Phòng (3k) hoặc ngoài trường</small>
+              <small>Tại quầy (0đ), trong trường chọn Tòa &amp; Phòng (2k) hoặc ngoài trường (1k/km)</small>
             </div>
           </div>
           <div class="guide-arrow" aria-hidden="true">→</div>
@@ -225,6 +225,89 @@
           </div>
         </div>
         <div class="combos-grid" id="combosGrid"></div>
+      </div>
+<div class="container section-block" id="trayBuilderSection">
+        <div class="section-head">
+          <div>
+            <h2>Tự chọn khay cơm căng tin (Khay inox 5 ngăn)</h2>
+            <p class="section-sub">Bấm vào từng món ở dưới để xếp thẳng vào khay inox — giống hệt quầy cơm thật tại Tầng 1 Tòa N05</p>
+          </div>
+          <div class="tray-live-stat" id="trayLiveStatBadge">Hôm nay: <strong>0</strong> người · <strong>0</strong> suất cơm</div>
+        </div>
+
+        <div class="tray-tier-switch" id="trayTierSwitch" role="tablist" aria-label="Chọn mức suất cơm">
+          <button type="button" class="tray-tier-btn active" data-tray-tier="s324">
+            <span class="tier-price">32.400đ</span>
+            <span class="tier-detail"><strong>3 món mặn</strong> + 1 món rau + cơm trắng + canh miễn phí</span>
+          </button>
+          <button type="button" class="tray-tier-btn" data-tray-tier="s374">
+            <span class="tier-price">37.400đ</span>
+            <span class="tier-detail"><strong>4 món mặn</strong> + 1 món rau + cơm trắng + canh miễn phí</span>
+          </button>
+        </div>
+
+        <div class="tray-builder-layout">
+          <div class="tray-visual-col">
+            <div class="inox-tray-stage">
+              <div class="inox-tray" id="inoxTray" aria-label="Khay cơm inox 5 ngăn">
+                <div class="inox-row-top">
+                  <button type="button" class="inox-cell inox-small" data-slot="man-0" aria-label="Ngăn món mặn 1"></button>
+                  <button type="button" class="inox-cell inox-small" data-slot="man-1" aria-label="Ngăn món mặn 2"></button>
+                  <button type="button" class="inox-cell inox-small" data-slot="man-2" aria-label="Ngăn món mặn 3"></button>
+                </div>
+                <div class="inox-row-bottom">
+                  <button type="button" class="inox-cell inox-med" data-slot="rau-0" aria-label="Ngăn món rau"></button>
+                  <div class="inox-chopstick-slot" aria-hidden="true"><span></span></div>
+                  <div class="inox-cell inox-rice" aria-label="Ngăn cơm trắng nóng">
+                    <img src="assets/khay/com-trang.webp" alt="Cơm trắng nóng" class="inox-rice-img">
+                    <span class="inox-cell-tag">Cơm trắng</span>
+                    <button type="button" class="inox-extra-man" id="inoxMan4Slot" data-slot="man-3" hidden aria-label="Món mặn thứ 4 (suất 37.400đ)"></button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="inox-soup-bowl" id="inoxSoupSlot" data-slot="canh-0" aria-label="Bát canh miễn phí"></button>
+            </div>
+
+            <div class="tray-progress-bar">
+              <span class="tray-prog-pill" id="progMan">Món mặn: 0/3</span>
+              <span class="tray-prog-pill" id="progRau">Món rau: 0/1</span>
+              <span class="tray-prog-pill" id="progCanh">Canh miễn phí: 0/1</span>
+            </div>
+
+            <div class="tray-action-row">
+              <button type="button" class="btn btn-outline btn-sm" id="trayQuickFillBtn">Chọn nhanh gợi ý</button>
+              <button type="button" class="btn btn-outline btn-sm" id="trayClearBtn">Xóa khay</button>
+              <div class="qty-stepper">
+                <button type="button" id="trayQtyMinus" aria-label="Giảm số suất">−</button>
+                <span id="trayQtyValue">1</span>
+                <button type="button" id="trayQtyPlus" aria-label="Tăng số suất">+</button>
+              </div>
+              <button type="button" class="btn btn-primary" id="addTrayToCartBtn">Thêm suất cơm · 32.400đ</button>
+            </div>
+            <small class="tray-hint">Mẹo: Bấm trực tiếp vào một ngăn đã có món trên khay inox để bỏ món đó ra chọn lại.</small>
+          </div>
+
+          <div class="tray-picker-col">
+            <div class="tray-picker-group">
+              <div class="tray-picker-head">
+                <h3>1. Chọn món mặn <span id="pickerManQuota">(chọn 3 món)</span></h3>
+              </div>
+              <div class="tray-pans-grid" id="trayManGrid"></div>
+            </div>
+            <div class="tray-picker-group">
+              <div class="tray-picker-head">
+                <h3>2. Chọn món rau <span>(chọn 1 món)</span></h3>
+              </div>
+              <div class="tray-pans-grid" id="trayRauGrid"></div>
+            </div>
+            <div class="tray-picker-group">
+              <div class="tray-picker-head">
+                <h3>3. Chọn canh miễn phí <span>(chọn 1 bát)</span></h3>
+              </div>
+              <div class="tray-pans-grid tray-pans-canh" id="trayCanhGrid"></div>
+            </div>
+          </div>
+        </div>
       </div>
 <div class="container section-block" id="menuSection">
         <div class="section-head menu-head">
@@ -363,12 +446,50 @@
 <div class="kpi-grid" id="kitchenKpis"></div>
 <div class="subtab-bar">
           <button class="subtab active" data-kitchen-tab="queue" type="button">Hàng đợi đơn hàng</button>
+          <button class="subtab" data-kitchen-tab="prep" type="button">Dự trù suất cơm</button>
           <button class="subtab" data-kitchen-tab="inventory" type="button">Thực đơn hàng ngày</button>
           <button class="subtab" data-kitchen-tab="revenue" id="kitchenRevenueTab" type="button" hidden>Doanh thu</button>
           <button class="subtab" data-kitchen-tab="users" id="kitchenUsersTab" type="button" hidden>Quản lý tài khoản</button>
         </div>
 <div class="kitchen-panel active" id="kitchen-queue">
           <div class="queue-columns" id="kitchenBoard"></div>
+        </div>
+<div class="kitchen-panel" id="kitchen-prep">
+          <div class="daily-editor-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h3>Thống kê &amp; Dự trù suất cơm hôm nay (<span id="prepDateLabel"></span>)</h3>
+                <p>Xem chính xác bao nhiêu người đặt suất 32.400đ &amp; 37.400đ và từng món được chọn bao nhiêu phần để ngày mai chuẩn bị vừa đủ, tránh để thừa.</p>
+              </div>
+              <label class="field" style="min-width:170px;">
+                <span>Dự phòng cho ngày mai</span>
+                <select id="prepBufferSelect">
+                  <option value="0">0% (bằng hôm nay)</option>
+                  <option value="5">+5% dự phòng</option>
+                  <option value="10" selected>+10% dự phòng</option>
+                  <option value="15">+15% dự phòng</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="kpi-grid" id="prepKpis"></div>
+          <div class="rev-card">
+            <h3>Số phần từng món đã đặt hôm nay &amp; gợi ý chuẩn bị ngày mai</h3>
+            <div class="inventory-table-wrap" style="border:none;box-shadow:none;">
+              <table class="inventory-table">
+                <thead>
+                  <tr>
+                    <th>Món ăn</th>
+                    <th>Loại</th>
+                    <th>Đã đặt hôm nay</th>
+                    <th>Gợi ý nấu ngày mai</th>
+                    <th>Tỷ lệ ưa chuộng</th>
+                  </tr>
+                </thead>
+                <tbody id="prepTableBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 <div class="kitchen-panel" id="kitchen-inventory">
           <div class="daily-editor-card">
@@ -497,7 +618,7 @@
       </div>
       <div class="footer-meta">
         <span><strong>Mã ưu đãi:</strong> <code>CTECH10</code> (-10%) · <code>CANTEEN5K</code> (-5.000đ)</span>
-        <span>Mở cửa: 06:30 – 17:30 · Giao tận phòng tòa N01–N05 (+3.000đ) &amp; ngoài trường theo km</span>
+        <span>Mở cửa: 06:30 – 17:30 · Giao tận phòng tòa N01–N05 (+2.000đ) &amp; ngoài trường (1.000đ/km)</span>
       </div>
     </div>
   </footer>
@@ -572,14 +693,14 @@
               <input type="radio" name="deliveryModeRadio" value="campus" checked>
               <div>
                 <strong>Trong trường CTECH</strong>
-                <small>Giao tận tòa &amp; phòng học · +3.000đ</small>
+                <small>Giao tận tòa &amp; phòng học · Chỉ +2.000đ</small>
               </div>
             </label>
             <label class="dm-card">
               <input type="radio" name="deliveryModeRadio" value="outside">
               <div>
                 <strong>Ngoài trường</strong>
-                <small>Ship theo khoảng cách · 10k – 38k</small>
+                <small>Cứ 1 km thêm 1.000đ (định vị GPS)</small>
               </div>
             </label>
             <label class="dm-card">
@@ -639,7 +760,7 @@
                 </div>
               </div>
               <div class="dist-sub">
-                <span id="calcFormulaText">10.000đ km đầu + 5.000đ/km tiếp theo</span>
+                <span id="calcFormulaText">Cứ 1 km thêm 1.000đ từ CTECH</span>
                 <a id="calcMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="link-btn">Google Maps →</a>
               </div>
             </div>
@@ -709,7 +830,7 @@
       <div class="price-summary">
         <div class="summary-line"><span>Tạm tính món &amp; nước</span><span id="subtotalValue">0đ</span></div>
         <div class="summary-line" id="discountLine" hidden><span>Giảm giá (<span id="discountCodeLabel"></span>)</span><span class="text-green" id="discountValue">-0đ</span></div>
-        <div class="summary-line" id="deliveryFeeLine"><span id="deliveryFeeLabel">Phí giao trong trường</span><span id="deliveryFeeValue">3.000đ</span></div>
+        <div class="summary-line" id="deliveryFeeLine"><span id="deliveryFeeLabel">Phí giao trong trường</span><span id="deliveryFeeValue">2.000đ</span></div>
         <div class="summary-line total"><span>Tổng thanh toán</span><strong id="grandTotalValue">0đ</strong></div>
       </div>
       <button class="btn btn-primary btn-block btn-lg" id="placeOrderBtn" type="button">
