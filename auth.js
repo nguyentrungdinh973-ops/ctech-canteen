@@ -231,14 +231,25 @@
     if (!Array.isArray(users) || users.length === 0) {
       users = createSeedUsers();
       saveJSON(AUTH_KEYS.users, users);
+      try { localStorage.setItem('ctech_wallet_zero_v1', '1'); } catch { /* ignore */ }
     } else {
       let changed = false;
+      let forceZero = false;
+      try { forceZero = localStorage.getItem('ctech_wallet_zero_v1') !== '1'; } catch { forceZero = false; }
       users.forEach(u => {
-        if (typeof u.walletBalance !== 'number' || Number.isNaN(u.walletBalance) || u.walletBalance < 0) {
+        if (forceZero) {
+          if (u.walletBalance !== 0) {
+            u.walletBalance = 0;
+            changed = true;
+          }
+        } else if (typeof u.walletBalance !== 'number' || Number.isNaN(u.walletBalance) || u.walletBalance < 0) {
           u.walletBalance = 0;
           changed = true;
         }
       });
+      if (forceZero) {
+        try { localStorage.setItem('ctech_wallet_zero_v1', '1'); } catch { /* ignore */ }
+      }
       if (changed) saveJSON(AUTH_KEYS.users, users);
     }
     return users;

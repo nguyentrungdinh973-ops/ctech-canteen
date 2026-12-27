@@ -913,7 +913,110 @@ function createSeedOrders() {
       promoCode: 'CANTEEN5K',
       deliveryFee: 0,
       total: 81800
-    }
+    },
+    (() => {
+      const tm = new Date();
+      tm.setHours(0, 0, 0, 0);
+      tm.setDate(tm.getDate() + 1);
+      const tmIso = `${tm.getFullYear()}-${String(tm.getMonth() + 1).padStart(2, '0')}-${String(tm.getDate()).padStart(2, '0')}`;
+      const tmShort = tm.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+      return {
+        code: 'CT-4901',
+        createdAt: now - 18 * 60 * 1000,
+        userId: 'u_guest_6',
+        customerName: 'Nguyễn Minh Quân',
+        customerEmail: 'minhquan@gmail.com',
+        customerPhone: '0966554433',
+        customerCode: '2310210',
+        deliveryMode: 'campus',
+        building: 'N02',
+        floor: 'Tầng 2',
+        room: 'Phòng thực hành Điện (Tầng 2)',
+        outsideAddress: '',
+        shipTierLabel: '',
+        pickupSlot: `Ngày mai (${tmShort}) · Giờ trưa ca 1 (11:30)`,
+        forDate: 'tomorrow',
+        forDateIso: tmIso,
+        forDateLabel: tmShort,
+        paymentMethod: 'vietqr',
+        note: 'Đặt trước suất cơm trưa ngày mai',
+        status: 'pending',
+        items: [
+          {
+            dishId: 'tray_s324',
+            name: 'Khay cơm Suất 32.400đ',
+            group: 'food',
+            isTray: true,
+            forDate: 'tomorrow',
+            forDateIso: tmIso,
+            forDateLabel: tmShort,
+            trayTier: 's324',
+            trayChoices: { man: ['tm-suon-nuong', 'tm-thit-kho', 'tm-trung-cut'], rau: ['tr-rau-muong'], canh: 'tc-canh-trung' },
+            qty: 2,
+            unitPrice: 32400,
+            summary: 'Mặn: Sườn nướng, Thịt kho, Trứng cút kho · Rau: Rau muống xào tỏi · Canh: Canh trứng cà chua',
+            art: 'com-tam'
+          }
+        ],
+        subtotal: 64800,
+        discount: 0,
+        promoCode: '',
+        deliveryFee: 2000,
+        total: 66800
+      };
+    })(),
+    (() => {
+      const tm = new Date();
+      tm.setHours(0, 0, 0, 0);
+      tm.setDate(tm.getDate() + 1);
+      const tmIso = `${tm.getFullYear()}-${String(tm.getMonth() + 1).padStart(2, '0')}-${String(tm.getDate()).padStart(2, '0')}`;
+      const tmShort = tm.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+      return {
+        code: 'CT-4902',
+        createdAt: now - 9 * 60 * 1000,
+        userId: 'u_guest_7',
+        customerName: 'Phạm Thu Trang',
+        customerEmail: 'thutrang@gmail.com',
+        customerPhone: '0933221144',
+        customerCode: '2310715',
+        deliveryMode: 'campus',
+        building: 'N04',
+        floor: 'Tầng 2',
+        room: 'Trung tâm Ngoại ngữ (Tầng 2)',
+        outsideAddress: '',
+        shipTierLabel: '',
+        pickupSlot: `Ngày mai (${tmShort}) · Giờ trưa ca 1 (11:30)`,
+        forDate: 'tomorrow',
+        forDateIso: tmIso,
+        forDateLabel: tmShort,
+        paymentMethod: 'cash',
+        note: 'Gửi ở bàn giáo vụ tầng 2',
+        status: 'pending',
+        items: [
+          {
+            dishId: 'tray_s374',
+            name: 'Khay cơm Suất 37.400đ',
+            group: 'food',
+            isTray: true,
+            forDate: 'tomorrow',
+            forDateIso: tmIso,
+            forDateLabel: tmShort,
+            trayTier: 's374',
+            trayChoices: { man: ['tm-ga-ran', 'tm-cha-ca', 'tm-tom-rim', 'tm-dau-nhoi'], rau: ['tr-bap-cai'], canh: 'tc-canh-bap-cai' },
+            qty: 1,
+            unitPrice: 37400,
+            summary: 'Mặn: Gà rán, Chả cá rán, Tôm rim, Đậu nhồi thịt · Rau: Bắp cải xào · Canh: Canh bắp cải cuộn thịt',
+            art: 'com-ga'
+          },
+          { dishId: 'dr1', name: 'Trà thái', group: 'drink', qty: 1, unitPrice: 11000, summary: 'Đá lạnh · 70% đường', art: 'tra-thai' }
+        ],
+        subtotal: 48400,
+        discount: 0,
+        promoCode: '',
+        deliveryFee: 2000,
+        total: 50400
+      };
+    })()
   ];
 }
 

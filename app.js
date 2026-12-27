@@ -9,7 +9,7 @@
   const STORAGE_KEYS = {
     dishes: 'ctech_canteen_dishes_v2',
     cart: 'ctech_canteen_cart_v2',
-    orders: 'ctech_canteen_orders_v3',
+    orders: 'ctech_canteen_orders_v4',
     reviews: 'ctech_canteen_reviews_v2',
     dailyNote: 'ctech_canteen_daily_note_v2',
     topupRequests: 'ctech_canteen_topup_v2',
@@ -85,6 +85,36 @@
   function getTodayLabel() {
     const d = new Date();
     return d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  function getLocalIsoDate(offsetDays = 0) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getShortDate(offsetDays = 0) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + offsetDays);
+    return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+  }
+
+  function isTomorrowItem(item) {
+    if (!item) return false;
+    if (item.forDateIso) return item.forDateIso === getLocalIsoDate(1);
+    return item.forDate === 'tomorrow';
+  }
+
+  function isTomorrowOrder(order) {
+    if (!order) return false;
+    if (order.forDateIso) return order.forDateIso === getLocalIsoDate(1);
+    if (order.forDate === 'tomorrow') return true;
+    return (order.items || []).some(isTomorrowItem);
   }
 
   function getStallName(stallId, short = false) {
@@ -200,10 +230,12 @@
     currentUser: CanteenAuth.getCurrentUser(),
     uploadedDishDataUrl: '',
     trayTierId: 's324',
+    trayForDate: 'today',
     trayMan: ['tm-suon-nuong', 'tm-ga-ran', 'tm-trung-cut'],
     trayRau: ['tr-rau-muong'],
     trayCanh: 'tc-canh-trung',
     trayQty: 1,
+    prepDay: 'tomorrow',
     prepBufferPct: 10,
     trayStock: loadStorage(STORAGE_KEYS.trayStock, {}),
     quickPhotoTarget: null
@@ -213,7 +245,7 @@
     const rec = state.trayStock[dishId];
     if (!rec) return { inStock: true, stockQty: 25, customImage: '' };
     return {
-      inStock: rec.inStock !== false && Number(rec.stockQty ?? 25) > 0,
+      inStock: rec.inStock !== false,
       stockQty: Math.max(0, Number(rec.stockQty ?? 25)),
       customImage: rec.customImage || ''
     };
@@ -222,11 +254,7 @@
   function setTrayStock(dishId, patch) {
     const cur = getTrayStock(dishId);
     const next = { ...cur, ...patch };
-    if (patch.stockQty !== undefined) {
-      next.stockQty = Math.max(0, Math.min(999, Math.floor(Number(patch.stockQty) || 0)));
-      if (next.stockQty === 0) next.inStock = false;
-      else if (patch.inStock === undefined) next.inStock = true;
-    }
+    if (patch.inStock !== undefined) next.inStock = Boolean(patch.inStock);
     state.trayStock[dishId] = next;
     saveStorage(STORAGE_KEYS.trayStock, state.trayStock);
   }
@@ -846,19 +874,21 @@
               ${(d.badges || []).filter(b => b.text !== 'Hôm nay').slice(0, 1).map(b => `<span class="badge badge-${b.type}">${escapeHTML(b.text)}</span>`).join('')}
             </div>
             <span class="dish-rating"><span class="star">★</span> ${rStats.avg.toFixed(1)}</span>
-            ${d.inStock ? '' : '<div class="soldout-overlay"><span>Tạm hết món</span></div>'}
+            ${d.inStock ? '' : '<div class="soldout-overlay"><span>Hết hàng</span></div>'}
           </div>
           <div class="dish-body">
             <div class="dish-meta-row">
               <span>${escapeHTML(getStallName(d.stall, true))}</span>
-              <span class="dish-stock-pill ${getDishStockQty(d) <= 5 ? 'low' : ''}">${d.inStock ? `Còn ${getDishStockQty(d)}` : 'Hết món'}</span>
+              ${d.group === 'drink'
+                ? `<span class="dish-stock-pill ${!d.inStock ? 'empty' : (getDishStockQty(d) <= 5 ? 'low' : '')}">${d.inStock ? `Còn ${getDishStockQty(d)} ly` : 'Hết hàng'}</span>`
+                : `<span class="dish-stock-pill ${d.inStock ? '' : 'empty'}">${d.inStock ? 'Còn hàng' : 'Hết hàng'}</span>`}
             </div>
             <h3 class="dish-name">${escapeHTML(d.name)}</h3>
             <p class="dish-desc">${escapeHTML(d.desc)}</p>
             <div class="dish-footer">
               <span class="dish-price">${formatVND(d.price)}</span>
               <button type="button" class="dish-add-btn" ${d.inStock ? '' : 'disabled'}>
-                ${d.inStock ? '+ Chọn món' : 'Hết món'}
+                ${d.inStock ? '+ Chọn món' : 'Hết hàng'}
               </button>
             </div>
           </div>
@@ -1030,7 +1060,7 @@
         <div class="cart-item-art">${renderDishVisual(item)}</div>
         <div class="cart-item-info">
           <div class="cart-item-top">
-            <strong>${escapeHTML(item.name)}</strong>
+            <strong>${escapeHTML(item.name)}${isTomorrowItem(item) ? `<span class="for-date-badge">Ngày mai ${escapeHTML(item.forDateLabel || getShortDate(1))}</span>` : ''}</strong>
             <button type="button" class="cart-remove-btn" data-remove-idx="${idx}" aria-label="Xóa món">&times;</button>
           </div>
           ${item.summary ? `<div class="cart-item-options">${escapeHTML(item.summary)}</div>` : ''}
@@ -1178,6 +1208,10 @@
       ? `https://www.google.com/maps/dir/?api=1&origin=${CTECH_COORDS.lat},${CTECH_COORDS.lng}&destination=${state.customerCoords.lat},${state.customerCoords.lng}&travelmode=driving`
       : '';
 
+    const hasTomorrowItem = state.cart.some(isTomorrowItem);
+    const tomorrowShort = getShortDate(1);
+    const allTomorrow = hasTomorrowItem && state.cart.every(isTomorrowItem);
+
     const newOrder = {
       code: generateOrderCode(),
       createdAt: Date.now(),
@@ -1196,7 +1230,10 @@
       customerLat: (deliveryMode === 'outside' && state.customerCoords) ? state.customerCoords.lat : null,
       customerLng: (deliveryMode === 'outside' && state.customerCoords) ? state.customerCoords.lng : null,
       mapsUrl,
-      pickupSlot: slotObj.label,
+      forDate: hasTomorrowItem ? 'tomorrow' : 'today',
+      forDateIso: hasTomorrowItem ? getLocalIsoDate(1) : getLocalIsoDate(0),
+      forDateLabel: hasTomorrowItem ? tomorrowShort : getShortDate(0),
+      pickupSlot: allTomorrow ? `Ngày mai (${tomorrowShort}) · ${slotObj.label}` : slotObj.label,
       paymentMethod,
       note,
       status: 'pending',
@@ -1228,30 +1265,18 @@
 
   function finalizeOrder(order) {
     state.orders.unshift(order);
-    // Increment sold count & decrement live stock automatically
+    // Increment sold count; auto-decrement stock ONLY for drinks (food & tray use Còn hàng / Hết hàng toggle)
     order.items.forEach(it => {
       const qty = Math.max(1, Number(it.qty || 1));
-      if (it.isTray && it.trayChoices) {
-        const ch = it.trayChoices;
-        (ch.man || []).forEach(id => {
-          const st = getTrayStock(id);
-          setTrayStock(id, { stockQty: Math.max(0, st.stockQty - qty) });
-        });
-        (ch.rau || []).forEach(id => {
-          const st = getTrayStock(id);
-          setTrayStock(id, { stockQty: Math.max(0, st.stockQty - qty) });
-        });
-        if (ch.canh) {
-          const st = getTrayStock(ch.canh);
-          setTrayStock(ch.canh, { stockQty: Math.max(0, st.stockQty - qty) });
-        }
-      } else {
+      if (!it.isTray) {
         const d = state.dishes.find(x => x.id === it.dishId);
         if (d) {
           d.orders = (d.orders || 0) + qty;
-          const nextQty = Math.max(0, getDishStockQty(d) - qty);
-          d.stockQty = nextQty;
-          if (nextQty === 0) d.inStock = false;
+          if (d.group === 'drink') {
+            const nextQty = Math.max(0, getDishStockQty(d) - qty);
+            d.stockQty = nextQty;
+            if (nextQty === 0) d.inStock = false;
+          }
         }
       }
     });
@@ -1300,7 +1325,7 @@
       <div class="ticket-items">
         ${order.items.map(i => `
           <div class="order-item-row">
-            <div><strong>${i.qty}× ${escapeHTML(i.name)}</strong>${i.summary ? `<small>${escapeHTML(i.summary)}</small>` : ''}</div>
+            <div><strong>${i.qty}× ${escapeHTML(i.name)}${isTomorrowItem(i) ? `<span class="for-date-badge">Ngày mai ${escapeHTML(i.forDateLabel || getShortDate(1))}</span>` : ''}</strong>${i.summary ? `<small>${escapeHTML(i.summary)}</small>` : ''}</div>
             <span>${formatVND(i.unitPrice * i.qty)}</span>
           </div>
         `).join('')}
@@ -1439,7 +1464,7 @@
         <article class="order-card">
           <div class="order-card-head">
             <div>
-              <span class="order-code">#${escapeHTML(o.code)}</span>
+              <span class="order-code">#${escapeHTML(o.code)}${isTomorrowOrder(o) ? `<span class="for-date-badge">Đặt cơm ngày mai ${escapeHTML(o.forDateLabel || getShortDate(1))}</span>` : ''}</span>
               <span class="order-time">${formatTimeAgo(o.createdAt)} · ${escapeHTML(o.pickupSlot)}</span>
             </div>
             <span class="order-status-pill ${meta.className}">${escapeHTML(meta.label)}</span>
@@ -1550,7 +1575,7 @@
             return `
               <div class="kitchen-order-card">
                 <div class="kitchen-order-top">
-                  <strong>#${escapeHTML(o.code)}</strong>
+                  <strong>#${escapeHTML(o.code)}${isTomorrowOrder(o) ? `<span class="for-date-badge">Ngày mai ${escapeHTML(o.forDateLabel || getShortDate(1))}</span>` : ''}</strong>
                   <span class="kitchen-slot">${escapeHTML(o.pickupSlot)}</span>
                 </div>
                 <div class="kitchen-location-badge ${o.deliveryMode === 'outside' ? 'outside' : ''}">
@@ -1592,7 +1617,7 @@
       showToast(`Đã hoàn thành đơn #${order.code}!`, 'success');
     }));
 
-    // Unified Daily Inventory Table: Tray dishes (20) + Food + Drinks with live quantity steppers & photo upload
+    // Unified Daily Inventory Table: Tray dishes (20) + Food (Còn hàng/Hết hàng only) + Drinks (live qty stepper + toggle)
     const tbody = $('#inventoryTableBody');
     const isTrayFilter = state.invGroup === 'tray';
     const invRows = [];
@@ -1602,6 +1627,7 @@
         const st = getTrayStock(td.id);
         invRows.push({
           kind: 'tray',
+          group: 'food',
           id: td.id,
           name: td.name,
           badge: td.type === 'man' ? 'Khay · Mặn' : (td.type === 'rau' ? 'Khay · Rau' : 'Khay · Canh'),
@@ -1624,6 +1650,7 @@
       }).forEach(d => {
         invRows.push({
           kind: 'dish',
+          group: d.group,
           id: d.id,
           name: d.name,
           badge: d.group === 'drink' ? 'Đồ uống' : 'Món ăn',
@@ -1648,11 +1675,13 @@
         <td><span class="role-badge ${r.badgeCls}">${r.badge}</span></td>
         <td><strong>${r.priceText}</strong></td>
         <td>
-          <div class="stock-qty-ctrl">
-            <button type="button" data-qty-dec="${r.kind}:${r.id}" aria-label="Giảm số lượng">−</button>
-            <input type="number" min="0" max="999" value="${r.stockQty}" data-qty-input="${r.kind}:${r.id}" aria-label="Số lượng còn lại">
-            <button type="button" data-qty-inc="${r.kind}:${r.id}" aria-label="Tăng số lượng">+</button>
-          </div>
+          ${r.group === 'drink'
+            ? `<div class="stock-qty-ctrl">
+                <button type="button" data-qty-dec="${r.kind}:${r.id}" aria-label="Giảm số lượng">−</button>
+                <input type="number" min="0" max="999" value="${r.stockQty}" data-qty-input="${r.kind}:${r.id}" aria-label="Số lượng còn lại">
+                <button type="button" data-qty-inc="${r.kind}:${r.id}" aria-label="Tăng số lượng">+</button>
+              </div>`
+            : '<span class="stock-status-only">—</span>'}
         </td>
         <td>
           ${r.kind === 'dish'
@@ -1661,7 +1690,7 @@
         </td>
         <td>
           <button type="button" class="stock-toggle ${r.inStock ? 'in-stock' : 'out-stock'}" data-toggle-stock="${r.kind}:${r.id}">
-            ${r.inStock ? '● Còn món' : '● Hết món'}
+            ${r.inStock ? '● Còn hàng' : '● Hết hàng'}
           </button>
         </td>
         <td>
@@ -1674,10 +1703,7 @@
     const applyQty = (key, nextVal) => {
       const [kind, id] = key.split(':');
       const qty = Math.max(0, Math.min(999, Math.floor(Number(nextVal) || 0)));
-      if (kind === 'tray') {
-        setTrayStock(id, { stockQty: qty });
-        renderTrayBuilder();
-      } else {
+      if (kind !== 'tray') {
         const d = state.dishes.find(x => x.id === id);
         if (d) {
           d.stockQty = qty;
@@ -1716,18 +1742,20 @@
       if (kind === 'tray') {
         const cur = getTrayStock(id);
         const nextIn = !cur.inStock;
-        setTrayStock(id, { inStock: nextIn, stockQty: nextIn ? Math.max(cur.stockQty, 10) : 0 });
+        setTrayStock(id, { inStock: nextIn });
         renderTrayBuilder();
         const td = findTrayDish(id);
-        showToast(`${td ? td.name : id}: ${nextIn ? 'Đã bật còn món' : 'Đã báo hết món'}`);
+        showToast(`${td ? td.name : id}: ${nextIn ? 'Còn hàng' : 'Hết hàng'}`);
       } else {
         const dish = state.dishes.find(x => x.id === id);
         if (!dish) return;
         dish.inStock = !dish.inStock;
-        if (dish.inStock && getDishStockQty(dish) === 0) dish.stockQty = 10;
-        if (!dish.inStock) dish.stockQty = 0;
+        if (dish.group === 'drink') {
+          if (dish.inStock && getDishStockQty(dish) === 0) dish.stockQty = 10;
+          if (!dish.inStock) dish.stockQty = 0;
+        }
         persistAll(); renderMenu();
-        showToast(`${dish.name}: ${dish.inStock ? 'Còn món' : 'Tạm hết món'}`);
+        showToast(`${dish.name}: ${dish.inStock ? 'Còn hàng' : 'Hết hàng'}`);
       }
       renderKitchen();
     }));
@@ -2047,29 +2075,53 @@
   }
 
   /* ---------- Add New Dish / Drink ---------- */
+  function syncNewDishFormFields() {
+    const group = $('#newDishGroup')?.value || 'food';
+    const isDrink = group === 'drink';
+    const drinkWrap = $('#drinkOnlyFieldsWrap');
+    const photoWrap = $('#dishPhotoWrap');
+    if (drinkWrap) drinkWrap.hidden = !isDrink;
+    if (photoWrap) photoWrap.hidden = isDrink;
+    const priceEl = $('#newDishPrice');
+    const prepEl = $('#newDishPrep');
+    const qtyEl = $('#newDishStockQty');
+    if (priceEl) priceEl.required = isDrink;
+    if (prepEl) prepEl.required = isDrink;
+    if (qtyEl) qtyEl.required = isDrink;
+  }
+
   function handleAddDishSubmit(e) {
     e.preventDefault();
     const name = $('#newDishName').value.trim();
     const group = $('#newDishGroup').value;
-    const price = Number($('#newDishPrice').value);
-    const prepTime = Number($('#newDishPrep').value || 4);
-    const category = $('#newDishCategory').value;
-    const stall = $('#newDishStall').value;
-    const desc = $('#newDishDesc').value.trim() || (group === 'drink' ? 'Đồ uống pha chế mới tại Coffee Shop & Cake.' : 'Món ngon mới tại bếp nóng CTECH Canteen.');
-    const art = $('#newDishArt').value;
-    const isDailySpecial = $('#newDishDaily').checked;
-    const stockQty = Math.max(0, Math.min(999, Math.floor(Number($('#newDishStockQty')?.value ?? 30))));
+    const isDrink = group === 'drink';
 
-    if (!name || price < 1000) {
-      showToast('Vui lòng nhập tên món và giá bán hợp lệ', 'error');
+    if (!name) {
+      showToast('Vui lòng nhập tên món!', 'error');
       return;
     }
 
-    const optionMap = {
-      'com-tam': 'rice', 'com-chay': 'rice', 'pho-bo': 'noodle',
-      'banh-mi': 'banhmi', 'ga-ran': 'snack', 'tra-thai': 'drink',
-      'tra-chanh': 'drink', 'cafe': 'drink', 'ca-cao': 'drink', 'tra-sua': 'drink'
-    };
+    let price = 32400;
+    let prepTime = 4;
+    let stockQty = 30;
+    let category = 'com-bun';
+    let stall = 'q1';
+    let art = 'com-tam';
+    let desc = 'Món ngon tại bếp nóng CTECH Canteen.';
+
+    if (isDrink) {
+      price = Number($('#newDishPrice').value || 0);
+      prepTime = Math.max(1, Math.min(60, Number($('#newDishPrep').value || 3)));
+      stockQty = Math.max(0, Math.min(999, Math.floor(Number($('#newDishStockQty').value ?? 30))));
+      category = 'do-uong';
+      stall = 'q4';
+      art = 'tra-thai';
+      desc = 'Đồ uống pha chế tại Coffee Shop & Cake.';
+      if (price < 1000) {
+        showToast('Vui lòng nhập giá bán đồ uống hợp lệ!', 'error');
+        return;
+      }
+    }
 
     state.dishes.unshift({
       id: `d_${Date.now()}`,
@@ -2082,11 +2134,11 @@
       rating: 5.0,
       orders: 1,
       art,
-      customImage: state.uploadedDishDataUrl || '',
-      optionSet: group === 'drink' ? 'drink' : (optionMap[art] || 'rice'),
+      customImage: isDrink ? '' : (state.uploadedDishDataUrl || ''),
+      optionSet: isDrink ? 'drink' : 'rice',
       badges: [{ text: 'Mới', type: 'new' }],
-      isDailySpecial,
-      inStock: stockQty > 0,
+      isDailySpecial: true,
+      inStock: isDrink ? stockQty > 0 : true,
       stockQty,
       desc
     });
@@ -2097,6 +2149,7 @@
     renderMenu();
     renderKitchen();
     $('#addDishForm').reset();
+    syncNewDishFormFields();
     $('#addDishModal').hidden = true;
     document.body.style.overflow = '';
     showToast(`Đã đăng "${name}" vào thực đơn!`, 'success');
@@ -2292,13 +2345,7 @@
     $('#exportCsvBtn').addEventListener('click', exportRevenueCSV);
 
     // Add Dish modal + image upload
-    $('#newDishGroup').addEventListener('change', e => {
-      if (e.target.value === 'drink') {
-        $('#newDishCategory').value = 'do-uong';
-        $('#newDishStall').value = 'q4';
-        $('#newDishArt').value = 'tra-thai';
-      }
-    });
+    $('#newDishGroup').addEventListener('change', syncNewDishFormFields);
     const handleDishFilePicked = async (fileInput) => {
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
@@ -2353,7 +2400,11 @@
       $('#newDishPreviewWrap').hidden = true;
       document.body.style.overflow = '';
     };
-    $('#openAddDishBtn').addEventListener('click', () => { $('#addDishModal').hidden = false; document.body.style.overflow = 'hidden'; });
+    $('#openAddDishBtn').addEventListener('click', () => {
+      syncNewDishFormFields();
+      $('#addDishModal').hidden = false;
+      document.body.style.overflow = 'hidden';
+    });
     $('#closeAddDishBtn').addEventListener('click', closeAddDish);
     $('#cancelAddDishBtn').addEventListener('click', closeAddDish);
     $('#addDishModal').addEventListener('click', e => { if (e.target === $('#addDishModal')) closeAddDish(); });
@@ -2608,10 +2659,10 @@
     return TRAY_DISHES.find(d => d.id === id) || null;
   }
 
-  function getTodayTrayStats() {
+  function getTrayStatsForDay(dayMode = 'today') {
+    const targetIso = dayMode === 'tomorrow' ? getLocalIsoDate(1) : getLocalIsoDate(0);
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    const todayOrders = state.orders.filter(o => o.createdAt >= startOfToday.getTime() && o.status !== 'cancelled');
     const peopleSet = new Set();
     let totalTrays = 0;
     let count324 = 0;
@@ -2620,11 +2671,22 @@
 
     TRAY_DISHES.forEach(d => { dishCounts[d.id] = 0; });
 
-    todayOrders.forEach(o => {
-      let hasTray = false;
+    state.orders.forEach(o => {
+      if (o.status === 'cancelled') return;
+      let hasTrayForDay = false;
       (o.items || []).forEach(it => {
         if (!it.isTray) return;
-        hasTray = true;
+        let matches = false;
+        if (it.forDateIso) {
+          matches = it.forDateIso === targetIso;
+        } else if (it.forDate) {
+          matches = it.forDate === dayMode;
+        } else if (dayMode === 'today') {
+          matches = o.createdAt >= startOfToday.getTime();
+        }
+        if (!matches) return;
+
+        hasTrayForDay = true;
         const qty = Number(it.qty || 1);
         totalTrays += qty;
         if (it.trayTier === 's374') count374 += qty;
@@ -2635,7 +2697,7 @@
         (ch.rau || []).forEach(id => { dishCounts[id] = (dishCounts[id] || 0) + qty; });
         if (ch.canh) dishCounts[ch.canh] = (dishCounts[ch.canh] || 0) + qty;
       });
-      if (hasTray) {
+      if (hasTrayForDay) {
         const personKey = o.customerPhone || o.customerEmail || o.userId || o.customerName;
         if (personKey) peopleSet.add(personKey);
       }
@@ -2650,15 +2712,25 @@
     };
   }
 
+  function getTodayTrayStats() {
+    return getTrayStatsForDay('today');
+  }
+
   function renderTrayStatsBadge() {
     const el = $('#trayLiveStatBadge');
     if (!el) return;
-    const st = getTodayTrayStats();
-    el.innerHTML = `Hôm nay: <strong>${st.peopleCount}</strong> người · <strong>${st.totalTrays}</strong> suất cơm (${st.count324} suất 32,4k · ${st.count374} suất 37,4k)`;
+    const todaySt = getTrayStatsForDay('today');
+    const tomorrowSt = getTrayStatsForDay('tomorrow');
+    el.innerHTML = `Hôm nay: <strong>${todaySt.peopleCount}</strong> người · <strong>${todaySt.totalTrays}</strong> suất &nbsp;|&nbsp; Ngày mai: <strong>${tomorrowSt.peopleCount}</strong> người · <strong>${tomorrowSt.totalTrays}</strong> suất`;
   }
 
   function renderTrayBuilder() {
     const tier = getActiveTrayTier();
+    if ($('#trayTodayDateShort')) $('#trayTodayDateShort').textContent = `(${getShortDate(0)})`;
+    if ($('#trayTomorrowDateShort')) $('#trayTomorrowDateShort').textContent = `(${getShortDate(1)})`;
+    $$('[data-tray-day]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.trayDay === state.trayForDate);
+    });
     $$('[data-tray-tier]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.trayTier === tier.id);
     });
@@ -2729,12 +2801,12 @@
     pCanh.classList.toggle('done', Boolean(state.trayCanh));
     $('#pickerManQuota').textContent = `(chọn ${tier.manCount} món)`;
 
-    // Render 3 pan pickers (live stock status + qty tags!)
+    // Render 3 pan pickers (ONLY Còn hàng / Hết hàng — no numeric counts)
     const renderPan = (d, selected) => {
       const st = getTrayStock(d.id);
       const imgSrc = (st.customImage && isSafeImageUrl(st.customImage)) ? st.customImage : (d.thumb || d.img);
-      const stockCls = !st.inStock ? 'empty' : (st.stockQty <= 5 ? 'low' : '');
-      const stockLabel = !st.inStock ? 'Hết món' : `Còn ${st.stockQty}`;
+      const stockCls = st.inStock ? '' : 'empty';
+      const stockLabel = st.inStock ? 'Còn hàng' : 'Hết hàng';
       return `
         <button type="button" class="pan-btn ${selected ? 'selected' : ''} ${st.inStock ? '' : 'out-of-stock'}" data-pick-dish="${d.id}" ${st.inStock ? '' : 'disabled'}>
           <span class="pan-stock-tag ${stockCls}">${stockLabel}</span>
@@ -2755,7 +2827,8 @@
     });
 
     $('#trayQtyValue').textContent = state.trayQty;
-    $('#addTrayToCartBtn').textContent = `Thêm ${state.trayQty > 1 ? state.trayQty + ' suất' : 'suất cơm'} · ${formatVND(tier.price * state.trayQty)}`;
+    const dayTag = state.trayForDate === 'tomorrow' ? ` ngày mai (${getShortDate(1)})` : '';
+    $('#addTrayToCartBtn').textContent = `Thêm ${state.trayQty > 1 ? state.trayQty + ' suất' : 'suất cơm'}${dayTag} · ${formatVND(tier.price * state.trayQty)}`;
     renderTrayStatsBadge();
   }
 
@@ -2800,7 +2873,10 @@
     const rauNames = state.trayRau.map(id => findTrayDish(id)?.name || id);
     const canhName = state.trayCanh ? (findTrayDish(state.trayCanh)?.name || '') : 'Không lấy canh';
     const summary = `Mặn: ${manNames.join(', ')} · Rau: ${rauNames.join(', ')} · Canh: ${canhName}`;
-    const key = `tray_${tier.id}__${state.trayMan.slice().sort().join(',')}__${state.trayRau.join(',')}__${state.trayCanh}`;
+    const forDate = state.trayForDate === 'tomorrow' ? 'tomorrow' : 'today';
+    const forDateIso = forDate === 'tomorrow' ? getLocalIsoDate(1) : getLocalIsoDate(0);
+    const forDateLabel = forDate === 'tomorrow' ? getShortDate(1) : getShortDate(0);
+    const key = `tray_${tier.id}_${forDate}__${state.trayMan.slice().sort().join(',')}__${state.trayRau.join(',')}__${state.trayCanh}`;
 
     addToCart({
       key,
@@ -2808,6 +2884,9 @@
       name: `Khay cơm ${tier.name}`,
       group: 'food',
       isTray: true,
+      forDate,
+      forDateIso,
+      forDateLabel,
       trayTier: tier.id,
       trayChoices: { man: [...state.trayMan], rau: [...state.trayRau], canh: state.trayCanh },
       unitPrice: tier.price,
@@ -2821,18 +2900,30 @@
   }
 
   function renderPrepDashboard() {
+    const isTomorrow = state.prepDay === 'tomorrow';
+    $$('[data-prep-day]').forEach(btn => btn.classList.toggle('active', btn.dataset.prepDay === state.prepDay));
     const labelEl = $('#prepDateLabel');
-    if (labelEl) labelEl.textContent = getTodayLabel();
-    const st = getTodayTrayStats();
+    if (labelEl) {
+      labelEl.textContent = isTomorrow ? `Ngày mai ${getShortDate(1)} — Đặt trước` : `Hôm nay ${getShortDate(0)}`;
+    }
+    const st = getTrayStatsForDay(state.prepDay);
     const buf = Number(state.prepBufferPct || 0);
     const factor = 1 + buf / 100;
     const suggestTotal = Math.ceil(st.totalTrays * factor);
+    const headEl = $('#prepTableHeading');
+    if (headEl) {
+      headEl.textContent = isTomorrow
+        ? `Chi tiết từng món khách đặt trước cho ngày mai (${getShortDate(1)})`
+        : `Chi tiết từng món khách đã đặt hôm nay (${getShortDate(0)})`;
+    }
+    const colHead = $('#prepColOrderedHead');
+    if (colHead) colHead.textContent = isTomorrow ? 'Đặt cho ngày mai' : 'Đã đặt hôm nay';
 
     $('#prepKpis').innerHTML = `
-      <div class="kpi-card"><div class="kpi-label">Số người đặt cơm hôm nay</div><div class="kpi-value accent">${st.peopleCount} người</div></div>
-      <div class="kpi-card"><div class="kpi-label">Tổng số suất hôm nay</div><div class="kpi-value green">${st.totalTrays} suất</div></div>
+      <div class="kpi-card"><div class="kpi-label">${isTomorrow ? 'Người đặt cơm ngày mai' : 'Người đặt cơm hôm nay'}</div><div class="kpi-value accent">${st.peopleCount} người</div></div>
+      <div class="kpi-card"><div class="kpi-label">${isTomorrow ? 'Tổng suất đặt trước' : 'Tổng số suất hôm nay'}</div><div class="kpi-value green">${st.totalTrays} suất</div></div>
       <div class="kpi-card"><div class="kpi-label">Suất 32,4k / Suất 37,4k</div><div class="kpi-value blue">${st.count324} / ${st.count374}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Gợi ý nấu ngày mai (+${buf}%)</div><div class="kpi-value amber">~${suggestTotal} suất</div></div>
+      <div class="kpi-card"><div class="kpi-label">Gợi ý chuẩn bị (+${buf}%)</div><div class="kpi-value amber">~${suggestTotal} suất</div></div>
     `;
 
     const maxCount = Math.max(...Object.values(st.dishCounts), 1);
@@ -2857,6 +2948,16 @@
   }
 
   function bindTrayEvents() {
+    $$('[data-tray-day]').forEach(btn => btn.addEventListener('click', () => {
+      state.trayForDate = btn.dataset.trayDay;
+      renderTrayBuilder();
+    }));
+
+    $$('[data-prep-day]').forEach(btn => btn.addEventListener('click', () => {
+      state.prepDay = btn.dataset.prepDay;
+      renderPrepDashboard();
+    }));
+
     $$('[data-tray-tier]').forEach(btn => btn.addEventListener('click', () => {
       state.trayTierId = btn.dataset.trayTier;
       renderTrayBuilder();

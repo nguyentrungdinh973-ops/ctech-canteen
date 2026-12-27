@@ -232,7 +232,18 @@
             <h2>Tự chọn khay cơm căng tin (Khay inox 5 ngăn)</h2>
             <p class="section-sub">Bấm vào từng món ở dưới để xếp thẳng vào khay inox — giống hệt quầy cơm thật tại Tầng 1 Tòa N05</p>
           </div>
-          <div class="tray-live-stat" id="trayLiveStatBadge">Hôm nay: <strong>0</strong> người · <strong>0</strong> suất cơm</div>
+          <div class="tray-live-stat" id="trayLiveStatBadge">Hôm nay: <strong>0</strong> người · <strong>0</strong> suất | Ngày mai: <strong>0</strong> người · <strong>0</strong> suất</div>
+        </div>
+
+        <div class="tray-day-switch" id="trayDaySwitch" role="tablist" aria-label="Chọn ngày ăn suất cơm">
+          <button type="button" class="tray-day-btn active" data-tray-day="today">
+            <strong>Ăn hôm nay <span id="trayTodayDateShort"></span></strong>
+            <small>Bếp làm và giao trong ngày</small>
+          </button>
+          <button type="button" class="tray-day-btn" data-tray-day="tomorrow">
+            <strong>Đặt cơm cho ngày mai <span id="trayTomorrowDateShort"></span></strong>
+            <small>Đặt trước để căng tin chuẩn bị vừa đủ, tránh để thừa</small>
+          </button>
         </div>
 
         <div class="tray-tier-switch" id="trayTierSwitch" role="tablist" aria-label="Chọn mức suất cơm">
@@ -458,31 +469,37 @@
           <div class="daily-editor-card">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
               <div>
-                <h3>Thống kê &amp; Dự trù suất cơm hôm nay (<span id="prepDateLabel"></span>)</h3>
-                <p>Xem chính xác bao nhiêu người đặt suất 32.400đ &amp; 37.400đ và từng món được chọn bao nhiêu phần để ngày mai chuẩn bị vừa đủ, tránh để thừa.</p>
+                <h3>Thống kê &amp; Dự trù suất cơm (<span id="prepDateLabel"></span>)</h3>
+                <p>Xem chính xác bao nhiêu người đặt cơm <strong>Hôm nay</strong> và đặt trước cho <strong>Ngày mai</strong> để căng tin chuẩn bị vừa đủ, tránh để thừa.</p>
               </div>
-              <label class="field" style="min-width:170px;">
-                <span>Dự phòng cho ngày mai</span>
-                <select id="prepBufferSelect">
-                  <option value="0">0% (bằng hôm nay)</option>
-                  <option value="5">+5% dự phòng</option>
-                  <option value="10" selected>+10% dự phòng</option>
-                  <option value="15">+15% dự phòng</option>
-                </select>
-              </label>
+              <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;">
+                <div class="prep-day-tabs" id="prepDayTabs" role="tablist">
+                  <button type="button" class="chip active" data-prep-day="tomorrow">Ngày mai (đặt trước)</button>
+                  <button type="button" class="chip" data-prep-day="today">Hôm nay</button>
+                </div>
+                <label class="field" style="min-width:160px;">
+                  <span>Dự phòng nấu thêm</span>
+                  <select id="prepBufferSelect">
+                    <option value="0">0% (đúng số đặt)</option>
+                    <option value="5">+5% dự phòng</option>
+                    <option value="10" selected>+10% dự phòng</option>
+                    <option value="15">+15% dự phòng</option>
+                  </select>
+                </label>
+              </div>
             </div>
           </div>
           <div class="kpi-grid" id="prepKpis"></div>
           <div class="rev-card">
-            <h3>Số phần từng món đã đặt hôm nay &amp; gợi ý chuẩn bị ngày mai</h3>
+            <h3 id="prepTableHeading">Chi tiết từng món đã đặt để chuẩn bị</h3>
             <div class="inventory-table-wrap" style="border:none;box-shadow:none;">
               <table class="inventory-table">
                 <thead>
                   <tr>
                     <th>Món ăn</th>
                     <th>Loại</th>
-                    <th>Đã đặt hôm nay</th>
-                    <th>Gợi ý nấu ngày mai</th>
+                    <th id="prepColOrderedHead">Đã đặt</th>
+                    <th>Gợi ý chuẩn bị</th>
                     <th>Tỷ lệ ưa chuộng</th>
                   </tr>
                 </thead>
@@ -518,9 +535,9 @@
                   <th>Món / Đồ uống</th>
                   <th>Loại</th>
                   <th>Giá bán</th>
-                  <th>Số lượng còn lại</th>
+                  <th>Số lượng (đồ uống)</th>
                   <th>Bán hôm nay</th>
-                  <th>Tình trạng</th>
+                  <th>Trạng thái</th>
                   <th>Ảnh / Xóa</th>
                 </tr>
               </thead>
@@ -947,8 +964,8 @@
       <form id="addDishForm" class="stack-form">
         <div class="form-row-2">
           <label class="field">
-            <span>Tên món / đồ uống <em class="req">*</em></span>
-            <input type="text" id="newDishName" placeholder="VD: Bún chả Hà Nội / Trà đào" required>
+            <span>Tên món <em class="req">*</em></span>
+            <input type="text" id="newDishName" placeholder="VD: Sườn xào chua ngọt / Trà đào" required>
           </label>
           <label class="field">
             <span>Loại thực đơn</span>
@@ -958,64 +975,24 @@
             </select>
           </label>
         </div>
-        <div class="form-row-2">
-          <label class="field">
-            <span>Giá bán (VNĐ) <em class="req">*</em></span>
-            <input type="number" id="newDishPrice" min="5000" step="1000" value="30000" required>
-          </label>
-          <label class="field">
-            <span>Thời gian chuẩn bị (phút)</span>
-            <input type="number" id="newDishPrep" min="1" max="30" value="4" required>
-          </label>
-        </div>
-        <div class="form-row-2">
-          <label class="field">
-            <span>Danh mục</span>
-            <select id="newDishCategory">
-              <option value="com-bun">Cơm &amp; Bún</option>
-              <option value="banh-mi">Bánh mì &amp; Xôi</option>
-              <option value="an-vat">Ăn vặt</option>
-              <option value="do-uong">Đồ uống &amp; Bánh</option>
-              <option value="chay">Món chay</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Quầy phụ trách</span>
-            <select id="newDishStall">
-              <option value="q1">Quầy Bếp Cơm &amp; Mặn</option>
-              <option value="q2">Quầy Bún &amp; Phở nóng</option>
-              <option value="q3">Quầy Bánh mì &amp; Ăn vặt</option>
-              <option value="q4">Coffee Shop &amp; Cake</option>
-            </select>
-          </label>
-        </div>
-        <label class="field">
-          <span>Mô tả ngắn</span>
-          <textarea id="newDishDesc" rows="2" placeholder="Mô tả hương vị, nguyên liệu chính..."></textarea>
-        </label>
-        <div class="form-row-2">
-          <label class="field">
-            <span>Số lượng ban đầu (phần/ly)</span>
+        <div id="drinkOnlyFieldsWrap" hidden>
+          <div class="form-row-2">
+            <label class="field">
+              <span>Giá bán (VNĐ) <em class="req">*</em></span>
+              <input type="number" id="newDishPrice" min="1000" step="1000" value="15000">
+            </label>
+            <label class="field">
+              <span>Thời gian làm xong (phút) <em class="req">*</em></span>
+              <input type="number" id="newDishPrep" min="1" max="60" value="3">
+            </label>
+          </div>
+          <label class="field" style="margin-top:12px;">
+            <span>Số lượng (ly) <em class="req">*</em></span>
             <input type="number" id="newDishStockQty" min="0" max="999" value="30">
           </label>
-          <label class="field">
-            <span>Hình minh họa mặc định</span>
-            <select id="newDishArt">
-              <option value="com-tam">Cơm / Đĩa mặn</option>
-              <option value="pho-bo">Phở / Bún nước</option>
-              <option value="banh-mi">Bánh mì</option>
-              <option value="ga-ran">Gà rán / Ăn vặt</option>
-              <option value="com-chay">Món chay</option>
-              <option value="tra-thai">Trà thái</option>
-              <option value="tra-chanh">Trà chanh</option>
-              <option value="cafe">Cacao Cafe</option>
-              <option value="ca-cao">Cacao muối nóng</option>
-              <option value="tra-sua">Sữa tươi trân châu</option>
-            </select>
-          </label>
         </div>
-        <div class="mobile-upload-box">
-          <span class="upload-title">Ảnh thật (chụp hoặc chọn từ điện thoại / máy tính)</span>
+        <div class="mobile-upload-box" id="dishPhotoWrap">
+          <span class="upload-title">Hình ảnh món ăn <em class="req">*</em></span>
           <div class="upload-btn-row">
             <label class="btn btn-outline btn-sm upload-lbl">
               Chụp camera
@@ -1030,12 +1007,8 @@
             <img id="newDishPreviewImg" alt="Xem trước ảnh món">
             <button type="button" class="btn btn-outline btn-sm" id="clearDishPreviewBtn">Bỏ ảnh</button>
           </div>
-          <small class="upload-hint">Tự động nén ảnh điện thoại (kể cả ảnh lớn) cho tải siêu nhanh &amp; tiết kiệm dung lượng.</small>
+          <small class="upload-hint">Tự động nén ảnh điện thoại cho tải siêu nhanh &amp; gọn nhẹ.</small>
         </div>
-        <label class="check-inline">
-          <input type="checkbox" id="newDishDaily" checked>
-          <span>Đưa vào <strong>Thực đơn hôm nay</strong> ngay lập tức</span>
-        </label>
         <div class="form-actions">
           <button class="btn btn-outline" type="button" id="cancelAddDishBtn">Hủy</button>
           <button class="btn btn-primary" type="submit">Lưu &amp; Đăng món</button>
