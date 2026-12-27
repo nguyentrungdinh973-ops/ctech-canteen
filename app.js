@@ -19,8 +19,8 @@
 
   const STATUS_META = {
     pending: { label: 'Đã nhận đơn', className: 'status-pending', step: 1, next: 'preparing', nextLabel: 'Nhận & bắt đầu làm' },
-    preparing: { label: 'Đang chế biến', className: 'status-preparing', step: 2, next: 'ready', nextLabel: 'Xong · Chờ giao' },
-    ready: { label: 'Đang giao / Sẵn sàng', className: 'status-ready', step: 3, next: 'completed', nextLabel: 'Đã giao thành công' },
+    preparing: { label: 'Đang chế biến', className: 'status-preparing', step: 2, next: 'ready', nextLabel: 'Làm xong · Chuyển giao hàng' },
+    ready: { label: 'Đang giao hàng', className: 'status-ready', step: 3, next: 'completed', nextLabel: 'Đã giao thành công' },
     completed: { label: 'Hoàn thành', className: 'status-completed', step: 4, next: null, nextLabel: '' }
   };
 
@@ -1294,7 +1294,8 @@
         <div class="ticket-code">${escapeHTML(order.code)}</div>
       </div>
       <div class="ticket-info">
-        <div class="ticket-info-row"><span>Người đặt</span><strong>${escapeHTML(order.customerName)} · ${escapeHTML(order.customerPhone || '')}</strong></div>
+        <div class="ticket-info-row"><span>Người đặt</span><strong>${escapeHTML(order.customerName)}</strong></div>
+        <div class="ticket-info-row"><span>SĐT gọi khách</span><strong>${order.customerPhone ? `<a href="tel:${escapeHTML(String(order.customerPhone).replace(/\D/g, ''))}" class="ticket-phone-highlight">📞 ${escapeHTML(order.customerPhone)}</a>` : '—'}</strong></div>
         <div class="ticket-info-row"><span>Địa điểm giao</span><strong style="text-align:right;max-width:64%;">${escapeHTML(formatOrderLocation(order))}${isSafeHttpsUrl(order.mapsUrl) ? ` <a href="${escapeHTML(order.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="link-btn" style="display:block;font-size:0.75rem;">Mở Google Maps →</a>` : ''}</strong></div>
         <div class="ticket-info-row"><span>Khung giờ</span><strong>${escapeHTML(order.pickupSlot)}</strong></div>
         <div class="ticket-info-row"><span>Thanh toán</span><strong>${escapeHTML(PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod)}</strong></div>
@@ -1461,7 +1462,7 @@
           </div>
           <div class="order-meta-grid">
             <span><strong>Người đặt:</strong> ${escapeHTML(o.customerName)}</span>
-            <span><strong>SĐT:</strong> ${escapeHTML(o.customerPhone || '—')}</span>
+            <span><strong>SĐT:</strong> ${o.customerPhone ? `<a href="tel:${escapeHTML(String(o.customerPhone).replace(/\D/g, ''))}" class="link-btn" style="font-weight:800;">📞 ${escapeHTML(o.customerPhone)}</a>` : '—'}</span>
             <span><strong>Thanh toán:</strong> ${escapeHTML(PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod)}</span>
           </div>
           <div class="order-items-mini">
@@ -1544,7 +1545,7 @@
     const columns = [
       { key: 'pending', title: 'Mới nhận · Chờ bếp' },
       { key: 'preparing', title: 'Đang chế biến' },
-      { key: 'ready', title: 'Sẵn sàng / Đang giao' }
+      { key: 'ready', title: 'Nhân viên giao hàng' }
     ];
 
     $('#kitchenBoard').innerHTML = columns.map(col => {
@@ -1564,7 +1565,12 @@
                   ${escapeHTML(formatOrderLocationShort(o))}
                   ${isSafeHttpsUrl(o.mapsUrl) ? `<a href="${escapeHTML(o.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="link-btn" style="display:block;margin-top:3px;font-size:0.72rem;">Chỉ đường Google Maps${o.distanceKm ? ` (~${o.distanceKm.toFixed(1)} km)` : ''} →</a>` : ''}
                 </div>
-                <div class="kitchen-customer">${escapeHTML(o.customerName)} · ${escapeHTML(o.customerPhone || '')}</div>
+                <div class="kitchen-phone-bar">
+                  <span class="cust-name-lbl">${escapeHTML(o.customerName)}</span>
+                  ${o.customerPhone
+                    ? `<a href="tel:${escapeHTML(String(o.customerPhone).replace(/\D/g, ''))}" class="call-customer-btn" title="Bấm để gọi điện cho khách hàng">📞 ${escapeHTML(o.customerPhone)}</a>`
+                    : '<span class="stock-status-only">Chưa có SĐT</span>'}
+                </div>
                 <ul class="kitchen-items">
                   ${o.items.map(i => `<li><strong>${i.qty}×</strong> ${escapeHTML(i.name)}</li>`).join('')}
                 </ul>

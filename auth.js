@@ -261,15 +261,23 @@
 
     const rawId = String(identifier || '').trim();
     const pw = String(password || '');
-    if (!rawId || !pw) return { ok: false, message: 'Vui lòng nhập đầy đủ Gmail và mật khẩu.' };
+    if (!rawId || !pw) return { ok: false, message: 'Vui lòng nhập đầy đủ Gmail / SĐT và mật khẩu.' };
 
-    const cleanEmail = normalizeEmail(rawId);
-    if (!cleanEmail.includes('@')) {
-      return { ok: false, message: 'Vui lòng đăng nhập bằng địa chỉ Gmail đã đăng ký (VD: khachhang@gmail.com).' };
+    let emailToUse = normalizeEmail(rawId);
+    if (!emailToUse.includes('@')) {
+      const cleanPhone = normalizePhone(rawId);
+      if (!isValidPhone(cleanPhone)) {
+        return { ok: false, message: 'Vui lòng nhập Gmail hợp lệ hoặc số điện thoại đúng 10 số (bắt đầu bằng 0).' };
+      }
+      const resolved = await window.CanteenDB.resolveLoginEmail(cleanPhone);
+      if (!resolved) {
+        return { ok: false, message: 'Gmail / SĐT hoặc mật khẩu không chính xác.' };
+      }
+      emailToUse = resolved;
     }
 
     const { data, error } = await sb.auth.signInWithPassword({
-      email: cleanEmail,
+      email: emailToUse,
       password: pw
     });
 

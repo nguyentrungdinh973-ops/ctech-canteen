@@ -182,6 +182,17 @@
     return data;
   }
 
+  async function resolveLoginEmail(phone) {
+    if (!client) return null;
+    try {
+      const { data, error } = await client.rpc('canteen_resolve_login_email', { p_phone: phone || '' });
+      if (error || !data) return null;
+      return String(data).trim().toLowerCase();
+    } catch {
+      return null;
+    }
+  }
+
   async function checkDuplicateCloud(email, phone) {
     if (!client) return null;
     try {
@@ -494,6 +505,7 @@
     mapTopupFromDB,
     fetchPublicBootstrap,
     fetchTrayStatsCloud,
+    resolveLoginEmail,
     checkDuplicateCloud,
     uploadDishPhoto,
     upsertDish,

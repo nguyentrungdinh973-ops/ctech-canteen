@@ -4458,6 +4458,52 @@ a {
   flex: 1;
 }
 
+.kitchen-phone-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #F1F8F3;
+  border: 1px solid #C8E1CF;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.kitchen-phone-bar .cust-name-lbl {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.call-customer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: #fff !important;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.call-customer-btn:hover {
+  background: var(--primary-hover);
+}
+
+.ticket-phone-highlight {
+  display: inline-block;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+
 /* ==================== PRINT TICKET ==================== */
 @media print {
   body * { visibility: hidden; }
