@@ -13,7 +13,8 @@
     reviews: 'ctech_canteen_reviews_v2',
     dailyNote: 'ctech_canteen_daily_note_v2',
     topupRequests: 'ctech_canteen_topup_v2',
-    profile: 'ctech_canteen_profile_v2'
+    profile: 'ctech_canteen_profile_v2',
+    trayStock: 'ctech_canteen_tray_stock_v1'
   };
 
   const STATUS_META = {
@@ -203,8 +204,83 @@
     trayRau: ['tr-rau-muong'],
     trayCanh: 'tc-canh-trung',
     trayQty: 1,
-    prepBufferPct: 10
+    prepBufferPct: 10,
+    trayStock: loadStorage(STORAGE_KEYS.trayStock, {}),
+    quickPhotoTarget: null
   };
+
+  function getTrayStock(dishId) {
+    const rec = state.trayStock[dishId];
+    if (!rec) return { inStock: true, stockQty: 25, customImage: '' };
+    return {
+      inStock: rec.inStock !== false && Number(rec.stockQty ?? 25) > 0,
+      stockQty: Math.max(0, Number(rec.stockQty ?? 25)),
+      customImage: rec.customImage || ''
+    };
+  }
+
+  function setTrayStock(dishId, patch) {
+    const cur = getTrayStock(dishId);
+    const next = { ...cur, ...patch };
+    if (patch.stockQty !== undefined) {
+      next.stockQty = Math.max(0, Math.min(999, Math.floor(Number(patch.stockQty) || 0)));
+      if (next.stockQty === 0) next.inStock = false;
+      else if (patch.inStock === undefined) next.inStock = true;
+    }
+    state.trayStock[dishId] = next;
+    saveStorage(STORAGE_KEYS.trayStock, state.trayStock);
+  }
+
+  function getDishStockQty(d) {
+    return typeof d.stockQty === 'number' && !Number.isNaN(d.stockQty) ? Math.max(0, d.stockQty) : 30;
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        // Still allow phone HEIC/unknown image extension fallback
+        if (!file || !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || '')) {
+          reject(new Error('invalid_type'));
+          return;
+        }
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        reject(new Error('too_large'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read_error'));
+      reader.onload = () => {
+        const rawUrl = reader.result;
+        const img = new Image();
+        img.onerror = () => {
+          if (isSafeImageUrl(rawUrl) && rawUrl.length < 1800000) resolve(rawUrl);
+          else reject(new Error('decode_error'));
+        };
+        img.onload = () => {
+          const maxSide = 900;
+          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+          const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            const out = canvas.toDataURL('image/jpeg', 0.82);
+            resolve(isSafeImageUrl(out) ? out : rawUrl);
+          } catch {
+            reject(new Error('canvas_error'));
+          }
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
 
   function persistAll() {
     saveStorage(STORAGE_KEYS.dishes, state.dishes);
@@ -214,6 +290,7 @@
     saveStorage(STORAGE_KEYS.dailyNote, state.dailyNote);
     saveStorage(STORAGE_KEYS.topupRequests, state.topupRequests);
     saveStorage(STORAGE_KEYS.profile, state.profile);
+    saveStorage(STORAGE_KEYS.trayStock, state.trayStock);
   }
 
   function getActiveWalletBalance() {
@@ -774,7 +851,7 @@
           <div class="dish-body">
             <div class="dish-meta-row">
               <span>${escapeHTML(getStallName(d.stall, true))}</span>
-              <span>~${d.prepTime} phút</span>
+              <span class="dish-stock-pill ${getDishStockQty(d) <= 5 ? 'low' : ''}">${d.inStock ? `Còn ${getDishStockQty(d)}` : 'Hết món'}</span>
             </div>
             <h3 class="dish-name">${escapeHTML(d.name)}</h3>
             <p class="dish-desc">${escapeHTML(d.desc)}</p>
@@ -1151,10 +1228,32 @@
 
   function finalizeOrder(order) {
     state.orders.unshift(order);
-    // Increment sold count for popularity sorting
+    // Increment sold count & decrement live stock automatically
     order.items.forEach(it => {
-      const d = state.dishes.find(x => x.id === it.dishId);
-      if (d) d.orders = (d.orders || 0) + it.qty;
+      const qty = Math.max(1, Number(it.qty || 1));
+      if (it.isTray && it.trayChoices) {
+        const ch = it.trayChoices;
+        (ch.man || []).forEach(id => {
+          const st = getTrayStock(id);
+          setTrayStock(id, { stockQty: Math.max(0, st.stockQty - qty) });
+        });
+        (ch.rau || []).forEach(id => {
+          const st = getTrayStock(id);
+          setTrayStock(id, { stockQty: Math.max(0, st.stockQty - qty) });
+        });
+        if (ch.canh) {
+          const st = getTrayStock(ch.canh);
+          setTrayStock(ch.canh, { stockQty: Math.max(0, st.stockQty - qty) });
+        }
+      } else {
+        const d = state.dishes.find(x => x.id === it.dishId);
+        if (d) {
+          d.orders = (d.orders || 0) + qty;
+          const nextQty = Math.max(0, getDishStockQty(d) - qty);
+          d.stockQty = nextQty;
+          if (nextQty === 0) d.inStock = false;
+        }
+      }
     });
     state.cart = [];
     state.appliedPromo = null;
@@ -1165,8 +1264,9 @@
     updateCartUI();
     closeCart();
     openTicketModal(order);
-    renderTrayStatsBadge();
-    if (state.view === 'kitchen' && state.kitchenTab === 'prep') renderPrepDashboard();
+    renderMenu();
+    renderTrayBuilder();
+    if (state.view === 'kitchen') renderKitchen();
     showToast(`Đặt đơn #${order.code} thành công!`, 'success');
   }
 
@@ -1374,6 +1474,8 @@
             </div>
             <div class="order-foot-actions">
               <button type="button" class="btn btn-outline btn-sm" data-open-ticket="${o.code}">Xem phiếu</button>
+              ${canAccessKitchen() && o.status !== 'completed' ? `<button type="button" class="btn btn-complete-order btn-sm" data-complete-order="${o.code}">✓ Đã hoàn thành</button>` : ''}
+              ${!canAccessKitchen() && o.status === 'ready' ? `<button type="button" class="btn btn-complete-order btn-sm" data-complete-order="${o.code}">✓ Đã nhận hàng</button>` : ''}
               ${o.status === 'completed' && !o.reviewed ? `<button type="button" class="btn btn-gold btn-sm" data-review-order="${o.code}">Đánh giá ★</button>` : ''}
               <button type="button" class="btn btn-primary btn-sm" data-reorder="${o.code}">Đặt lại</button>
             </div>
@@ -1381,6 +1483,17 @@
         </article>
       `;
     }).join('');
+
+    $$('[data-complete-order]', wrap).forEach(b => b.addEventListener('click', () => {
+      const o = state.orders.find(x => x.code === b.dataset.completeOrder);
+      if (!o) return;
+      o.status = 'completed';
+      persistAll();
+      updateCartUI();
+      renderOrders();
+      if (state.view === 'kitchen') renderKitchen();
+      showToast(`Đơn #${o.code} đã hoàn thành!`, 'success');
+    }));
 
     $$('[data-open-ticket]', wrap).forEach(b => b.addEventListener('click', () => {
       const o = state.orders.find(x => x.code === b.dataset.openTicket);
@@ -1449,7 +1562,11 @@
                   ${o.items.map(i => `<li><strong>${i.qty}×</strong> ${escapeHTML(i.name)}</li>`).join('')}
                 </ul>
                 ${o.note ? `<div class="kitchen-note">Ghi chú: ${escapeHTML(o.note)}</div>` : ''}
-                ${meta.next ? `<button type="button" class="btn btn-primary btn-sm btn-block" data-advance-order="${o.code}">${meta.nextLabel} →</button>` : ''}
+                ${meta.next ? `
+                  <div class="kitchen-btn-pair">
+                    ${o.status !== 'ready' ? `<button type="button" class="btn btn-primary btn-sm" data-advance-order="${o.code}">${meta.nextLabel} →</button>` : ''}
+                    <button type="button" class="btn btn-complete-order btn-sm" data-complete-now="${o.code}">✓ Đã hoàn thành</button>
+                  </div>` : ''}
               </div>
             `;
           }).join('') : '<div class="queue-empty">Chưa có đơn nào</div>'}
@@ -1467,41 +1584,124 @@
       showToast(`Đơn #${order.code} → ${STATUS_META[next].label}`, 'success');
     }));
 
-    // Daily menu inventory table
-    const invDishes = state.dishes.filter(d => {
-      if (state.invGroup === 'food') return d.group === 'food';
-      if (state.invGroup === 'drink') return d.group === 'drink';
-      if (state.invGroup === 'today') return d.isDailySpecial;
-      return true;
-    });
+    $$('[data-complete-now]').forEach(btn => btn.addEventListener('click', () => {
+      const order = state.orders.find(o => o.code === btn.dataset.completeNow);
+      if (!order) return;
+      order.status = 'completed';
+      persistAll(); updateCartUI(); renderKitchen();
+      showToast(`Đã hoàn thành đơn #${order.code}!`, 'success');
+    }));
 
+    // Unified Daily Inventory Table: Tray dishes (20) + Food + Drinks with live quantity steppers & photo upload
     const tbody = $('#inventoryTableBody');
-    tbody.innerHTML = invDishes.map(d => `
+    const isTrayFilter = state.invGroup === 'tray';
+    const invRows = [];
+
+    if (state.invGroup === 'all' || isTrayFilter) {
+      TRAY_DISHES.forEach(td => {
+        const st = getTrayStock(td.id);
+        invRows.push({
+          kind: 'tray',
+          id: td.id,
+          name: td.name,
+          badge: td.type === 'man' ? 'Khay · Mặn' : (td.type === 'rau' ? 'Khay · Rau' : 'Khay · Canh'),
+          badgeCls: td.type === 'man' ? 'role-admin' : (td.type === 'rau' ? 'role-customer' : 'role-staff'),
+          priceText: 'Trong suất 32,4k/37,4k',
+          stockQty: st.stockQty,
+          inStock: st.inStock,
+          isDaily: true,
+          thumbHtml: `<img src="${escapeHTML(st.customImage && isSafeImageUrl(st.customImage) ? st.customImage : (td.thumb || td.img))}" alt="${escapeHTML(td.name)}" style="width:100%;height:100%;object-fit:contain;">`
+        });
+      });
+    }
+
+    if (!isTrayFilter) {
+      state.dishes.filter(d => {
+        if (state.invGroup === 'food') return d.group === 'food';
+        if (state.invGroup === 'drink') return d.group === 'drink';
+        if (state.invGroup === 'today') return d.isDailySpecial;
+        return true;
+      }).forEach(d => {
+        invRows.push({
+          kind: 'dish',
+          id: d.id,
+          name: d.name,
+          badge: d.group === 'drink' ? 'Đồ uống' : 'Món ăn',
+          badgeCls: d.group === 'drink' ? 'role-staff' : 'role-customer',
+          priceText: formatVND(d.price),
+          stockQty: getDishStockQty(d),
+          inStock: d.inStock,
+          isDaily: d.isDailySpecial,
+          thumbHtml: renderDishVisual(d)
+        });
+      });
+    }
+
+    tbody.innerHTML = invRows.map(r => `
       <tr>
         <td>
           <div class="inv-dish-cell">
-            <div class="inv-thumb">${renderDishVisual(d)}</div>
-            <strong>${escapeHTML(d.name)}</strong>
+            <div class="inv-thumb">${r.thumbHtml}</div>
+            <strong>${escapeHTML(r.name)}</strong>
           </div>
         </td>
-        <td><span class="role-badge ${d.group === 'drink' ? 'role-staff' : 'role-customer'}">${d.group === 'drink' ? 'Đồ uống' : 'Món ăn'}</span></td>
-        <td>${escapeHTML(getStallName(d.stall, true))}</td>
-        <td><strong>${formatVND(d.price)}</strong></td>
+        <td><span class="role-badge ${r.badgeCls}">${r.badge}</span></td>
+        <td><strong>${r.priceText}</strong></td>
         <td>
-          <button type="button" class="stock-toggle ${d.isDailySpecial ? 'in-stock' : 'out-stock'}" data-toggle-daily="${d.id}">
-            ${d.isDailySpecial ? '★ Bán hôm nay' : '○ Tạm ẩn'}
+          <div class="stock-qty-ctrl">
+            <button type="button" data-qty-dec="${r.kind}:${r.id}" aria-label="Giảm số lượng">−</button>
+            <input type="number" min="0" max="999" value="${r.stockQty}" data-qty-input="${r.kind}:${r.id}" aria-label="Số lượng còn lại">
+            <button type="button" data-qty-inc="${r.kind}:${r.id}" aria-label="Tăng số lượng">+</button>
+          </div>
+        </td>
+        <td>
+          ${r.kind === 'dish'
+            ? `<button type="button" class="stock-toggle ${r.isDaily ? 'in-stock' : 'out-stock'}" data-toggle-daily="${r.id}">${r.isDaily ? '★ Bán hôm nay' : '○ Tạm ẩn'}</button>`
+            : '<span class="stock-toggle in-stock">★ Trong khay</span>'}
+        </td>
+        <td>
+          <button type="button" class="stock-toggle ${r.inStock ? 'in-stock' : 'out-stock'}" data-toggle-stock="${r.kind}:${r.id}">
+            ${r.inStock ? '● Còn món' : '● Hết món'}
           </button>
         </td>
         <td>
-          <button type="button" class="stock-toggle ${d.inStock ? 'in-stock' : 'out-stock'}" data-toggle-stock="${d.id}">
-            ${d.inStock ? '● Còn món' : '● Hết món'}
-          </button>
-        </td>
-        <td>
-          ${isAdmin() ? `<button type="button" class="delete-link" data-delete-dish="${d.id}">Xóa</button>` : '<span style="color:var(--text-soft);font-size:0.78rem;">Chỉ Admin</span>'}
+          <button type="button" class="link-btn" data-upload-photo="${r.kind}:${r.id}" style="font-size:0.78rem;margin-right:6px;">Đổi ảnh</button>
+          ${r.kind === 'dish' && isAdmin() ? `<button type="button" class="delete-link" data-delete-dish="${r.id}">Xóa</button>` : ''}
         </td>
       </tr>
     `).join('');
+
+    const applyQty = (key, nextVal) => {
+      const [kind, id] = key.split(':');
+      const qty = Math.max(0, Math.min(999, Math.floor(Number(nextVal) || 0)));
+      if (kind === 'tray') {
+        setTrayStock(id, { stockQty: qty });
+        renderTrayBuilder();
+      } else {
+        const d = state.dishes.find(x => x.id === id);
+        if (d) {
+          d.stockQty = qty;
+          d.inStock = qty > 0;
+          persistAll();
+          renderMenu();
+        }
+      }
+      renderKitchen();
+    };
+
+    $$('[data-qty-dec]', tbody).forEach(btn => btn.addEventListener('click', () => {
+      const key = btn.dataset.qtyDec;
+      const inp = $(`[data-qty-input="${key}"]`, tbody);
+      applyQty(key, Number(inp.value || 0) - 1);
+    }));
+    $$('[data-qty-inc]', tbody).forEach(btn => btn.addEventListener('click', () => {
+      const key = btn.dataset.qtyInc;
+      const inp = $(`[data-qty-input="${key}"]`, tbody);
+      applyQty(key, Number(inp.value || 0) + 1);
+    }));
+    $$('[data-qty-input]', tbody).forEach(inp => inp.addEventListener('change', () => {
+      applyQty(inp.dataset.qtyInput, inp.value);
+    }));
 
     $$('[data-toggle-daily]', tbody).forEach(btn => btn.addEventListener('click', () => {
       const dish = state.dishes.find(x => x.id === btn.dataset.toggleDaily);
@@ -1512,11 +1712,29 @@
     }));
 
     $$('[data-toggle-stock]', tbody).forEach(btn => btn.addEventListener('click', () => {
-      const dish = state.dishes.find(x => x.id === btn.dataset.toggleStock);
-      if (!dish) return;
-      dish.inStock = !dish.inStock;
-      persistAll(); renderKitchen(); renderMenu();
-      showToast(`${dish.name}: ${dish.inStock ? 'Còn món' : 'Tạm hết món'}`);
+      const [kind, id] = btn.dataset.toggleStock.split(':');
+      if (kind === 'tray') {
+        const cur = getTrayStock(id);
+        const nextIn = !cur.inStock;
+        setTrayStock(id, { inStock: nextIn, stockQty: nextIn ? Math.max(cur.stockQty, 10) : 0 });
+        renderTrayBuilder();
+        const td = findTrayDish(id);
+        showToast(`${td ? td.name : id}: ${nextIn ? 'Đã bật còn món' : 'Đã báo hết món'}`);
+      } else {
+        const dish = state.dishes.find(x => x.id === id);
+        if (!dish) return;
+        dish.inStock = !dish.inStock;
+        if (dish.inStock && getDishStockQty(dish) === 0) dish.stockQty = 10;
+        if (!dish.inStock) dish.stockQty = 0;
+        persistAll(); renderMenu();
+        showToast(`${dish.name}: ${dish.inStock ? 'Còn món' : 'Tạm hết món'}`);
+      }
+      renderKitchen();
+    }));
+
+    $$('[data-upload-photo]', tbody).forEach(btn => btn.addEventListener('click', () => {
+      state.quickPhotoTarget = btn.dataset.uploadPhoto;
+      $('#quickRowPhotoInput').click();
     }));
 
     $$('[data-delete-dish]', tbody).forEach(btn => btn.addEventListener('click', () => {
@@ -1840,6 +2058,7 @@
     const desc = $('#newDishDesc').value.trim() || (group === 'drink' ? 'Đồ uống pha chế mới tại Coffee Shop & Cake.' : 'Món ngon mới tại bếp nóng CTECH Canteen.');
     const art = $('#newDishArt').value;
     const isDailySpecial = $('#newDishDaily').checked;
+    const stockQty = Math.max(0, Math.min(999, Math.floor(Number($('#newDishStockQty')?.value ?? 30))));
 
     if (!name || price < 1000) {
       showToast('Vui lòng nhập tên món và giá bán hợp lệ', 'error');
@@ -1867,11 +2086,13 @@
       optionSet: group === 'drink' ? 'drink' : (optionMap[art] || 'rice'),
       badges: [{ text: 'Mới', type: 'new' }],
       isDailySpecial,
-      inStock: true,
+      inStock: stockQty > 0,
+      stockQty,
       desc
     });
 
     state.uploadedDishDataUrl = '';
+    if ($('#newDishPreviewWrap')) $('#newDishPreviewWrap').hidden = true;
     persistAll();
     renderMenu();
     renderKitchen();
@@ -2078,34 +2299,60 @@
         $('#newDishArt').value = 'tra-thai';
       }
     });
-    $('#newDishPhotoFile').addEventListener('change', e => {
-      const file = e.target.files[0];
-      if (!file) { state.uploadedDishDataUrl = ''; return; }
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        showToast('Chỉ chấp nhận ảnh JPG, PNG hoặc WebP!', 'error');
-        e.target.value = '';
-        state.uploadedDishDataUrl = '';
-        return;
+    const handleDishFilePicked = async (fileInput) => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      try {
+        showToast('Đang nén ảnh từ điện thoại / máy tính...');
+        const dataUrl = await compressImageFile(file);
+        state.uploadedDishDataUrl = dataUrl;
+        $('#newDishPreviewImg').src = dataUrl;
+        $('#newDishPreviewWrap').hidden = false;
+        showToast('Đã chọn ảnh thành công!', 'success');
+      } catch (err) {
+        showToast(err.message === 'too_large' ? 'Ảnh quá lớn (tối đa 15 MB)' : 'Không đọc được file ảnh này, hãy chọn JPG/PNG/WebP', 'error');
+        fileInput.value = '';
       }
-      if (file.size > 2 * 1024 * 1024) {
-        showToast('Ảnh tải lên tối đa 2 MB!', 'error');
-        e.target.value = '';
-        state.uploadedDishDataUrl = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (isSafeImageUrl(reader.result)) {
-          state.uploadedDishDataUrl = reader.result;
-        } else {
-          showToast('File ảnh không hợp lệ!', 'error');
-          state.uploadedDishDataUrl = '';
-        }
-      };
-      reader.readAsDataURL(file);
+    };
+    $('#newDishPhotoFile').addEventListener('change', e => handleDishFilePicked(e.target));
+    $('#newDishCameraFile').addEventListener('change', e => handleDishFilePicked(e.target));
+    $('#clearDishPreviewBtn').addEventListener('click', () => {
+      state.uploadedDishDataUrl = '';
+      $('#newDishPreviewWrap').hidden = true;
+      $('#newDishPhotoFile').value = '';
+      $('#newDishCameraFile').value = '';
     });
-    const closeAddDish = () => { $('#addDishModal').hidden = true; state.uploadedDishDataUrl = ''; document.body.style.overflow = ''; };
+
+    // Quick photo replace on any existing row (tray dish, food, or drink)
+    $('#quickRowPhotoInput').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      const target = state.quickPhotoTarget;
+      e.target.value = '';
+      if (!file || !target) return;
+      try {
+        const dataUrl = await compressImageFile(file);
+        const [kind, id] = target.split(':');
+        if (kind === 'tray') {
+          setTrayStock(id, { customImage: dataUrl });
+          renderTrayBuilder();
+        } else {
+          const d = state.dishes.find(x => x.id === id);
+          if (d) { d.customImage = dataUrl; persistAll(); renderMenu(); }
+        }
+        renderKitchen();
+        showToast('Đã cập nhật ảnh món ăn!', 'success');
+      } catch {
+        showToast('Không tải được ảnh, hãy thử lại với ảnh JPG/PNG/WebP', 'error');
+      }
+      state.quickPhotoTarget = null;
+    });
+
+    const closeAddDish = () => {
+      $('#addDishModal').hidden = true;
+      state.uploadedDishDataUrl = '';
+      $('#newDishPreviewWrap').hidden = true;
+      document.body.style.overflow = '';
+    };
     $('#openAddDishBtn').addEventListener('click', () => { $('#addDishModal').hidden = false; document.body.style.overflow = 'hidden'; });
     $('#closeAddDishBtn').addEventListener('click', closeAddDish);
     $('#cancelAddDishBtn').addEventListener('click', closeAddDish);
@@ -2426,8 +2673,10 @@
       const slotEl = $(`[data-slot="man-${idx}"]`);
       if (!slotEl) return;
       const dish = findTrayDish(state.trayMan[idx]);
+      const st = dish ? getTrayStock(dish.id) : null;
+      const dImg = dish ? ((st.customImage && isSafeImageUrl(st.customImage)) ? st.customImage : dish.img) : '';
       slotEl.innerHTML = dish
-        ? `<img class="slot-dish-img" src="${escapeHTML(dish.img)}" alt="${escapeHTML(dish.name)}"><span class="inox-cell-tag">${escapeHTML(dish.name)}</span>`
+        ? `<img class="slot-dish-img" src="${escapeHTML(dImg)}" alt="${escapeHTML(dish.name)}"><span class="inox-cell-tag">${escapeHTML(dish.name)}</span>`
         : `<span class="inox-empty-label">Món mặn ${idx + 1}<br>+ Chọn</span>`;
     });
 
@@ -2450,8 +2699,10 @@
     const rauEl = $('[data-slot="rau-0"]');
     if (rauEl) {
       const rauDish = findTrayDish(state.trayRau[0]);
+      const stR = rauDish ? getTrayStock(rauDish.id) : null;
+      const rImg = rauDish ? ((stR.customImage && isSafeImageUrl(stR.customImage)) ? stR.customImage : rauDish.img) : '';
       rauEl.innerHTML = rauDish
-        ? `<img class="slot-dish-img" src="${escapeHTML(rauDish.img)}" alt="${escapeHTML(rauDish.name)}"><span class="inox-cell-tag">${escapeHTML(rauDish.name)}</span>`
+        ? `<img class="slot-dish-img" src="${escapeHTML(rImg)}" alt="${escapeHTML(rauDish.name)}"><span class="inox-cell-tag">${escapeHTML(rauDish.name)}</span>`
         : `<span class="inox-empty-label">Món rau<br>+ Chọn</span>`;
     }
 
@@ -2459,8 +2710,10 @@
     const soupEl = $('#inoxSoupSlot');
     if (soupEl) {
       const soupDish = findTrayDish(state.trayCanh);
+      const stC = soupDish ? getTrayStock(soupDish.id) : null;
+      const cImg = soupDish ? ((stC.customImage && isSafeImageUrl(stC.customImage)) ? stC.customImage : soupDish.img) : '';
       soupEl.innerHTML = soupDish
-        ? `<img src="${escapeHTML(soupDish.img)}" alt="${escapeHTML(soupDish.name)}"><span class="inox-cell-tag">${escapeHTML(soupDish.name.replace('Canh ', ''))}</span>`
+        ? `<img src="${escapeHTML(cImg)}" alt="${escapeHTML(soupDish.name)}"><span class="inox-cell-tag">${escapeHTML(soupDish.name.replace('Canh ', ''))}</span>`
         : `<span class="inox-empty-label">Canh<br>+ Chọn</span>`;
     }
 
@@ -2476,15 +2729,22 @@
     pCanh.classList.toggle('done', Boolean(state.trayCanh));
     $('#pickerManQuota').textContent = `(chọn ${tier.manCount} món)`;
 
-    // Render 3 pan pickers
-    const renderPan = (d, selected) => `
-      <button type="button" class="pan-btn ${selected ? 'selected' : ''}" data-pick-dish="${d.id}">
-        ${selected ? '<span class="pan-check">✓</span>' : ''}
-        <img src="${escapeHTML(d.thumb || d.img)}" alt="${escapeHTML(d.name)}" loading="lazy">
-        <strong>${escapeHTML(d.name)}</strong>
-        <small>${escapeHTML(d.portion)}</small>
-      </button>
-    `;
+    // Render 3 pan pickers (live stock status + qty tags!)
+    const renderPan = (d, selected) => {
+      const st = getTrayStock(d.id);
+      const imgSrc = (st.customImage && isSafeImageUrl(st.customImage)) ? st.customImage : (d.thumb || d.img);
+      const stockCls = !st.inStock ? 'empty' : (st.stockQty <= 5 ? 'low' : '');
+      const stockLabel = !st.inStock ? 'Hết món' : `Còn ${st.stockQty}`;
+      return `
+        <button type="button" class="pan-btn ${selected ? 'selected' : ''} ${st.inStock ? '' : 'out-of-stock'}" data-pick-dish="${d.id}" ${st.inStock ? '' : 'disabled'}>
+          <span class="pan-stock-tag ${stockCls}">${stockLabel}</span>
+          ${selected ? '<span class="pan-check">✓</span>' : ''}
+          <img src="${escapeHTML(imgSrc)}" alt="${escapeHTML(d.name)}" loading="lazy">
+          <strong>${escapeHTML(d.name)}</strong>
+          <small>${escapeHTML(d.portion)}</small>
+        </button>
+      `;
+    };
 
     $('#trayManGrid').innerHTML = TRAY_DISHES.filter(d => d.type === 'man').map(d => renderPan(d, state.trayMan.includes(d.id))).join('');
     $('#trayRauGrid').innerHTML = TRAY_DISHES.filter(d => d.type === 'rau').map(d => renderPan(d, state.trayRau.includes(d.id))).join('');
@@ -2502,6 +2762,10 @@
   function handlePickTrayDish(dishId) {
     const dish = findTrayDish(dishId);
     if (!dish) return;
+    if (!getTrayStock(dishId).inStock) {
+      showToast(`"${dish.name}" hiện tạm hết món, bạn chọn món khác nhé!`, 'error');
+      return;
+    }
     const tier = getActiveTrayTier();
 
     if (dish.type === 'man') {

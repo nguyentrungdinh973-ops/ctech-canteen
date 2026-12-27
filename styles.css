@@ -4229,6 +4229,154 @@ a {
   }
 }
 
+/* ==================== MOBILE UPLOAD, LIVE STOCK QTY & QUICK COMPLETE ==================== */
+.mobile-upload-box {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.upload-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.upload-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.upload-lbl {
+  cursor: pointer;
+}
+
+.upload-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.upload-preview-wrap img {
+  width: 72px;
+  height: 54px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+}
+
+.upload-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.stock-qty-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  padding: 2px;
+}
+
+.stock-qty-ctrl button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stock-qty-ctrl button:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.stock-qty-ctrl input {
+  width: 44px;
+  text-align: center;
+  border: none;
+  background: transparent;
+  font-size: 0.83rem;
+  font-weight: 800;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.stock-qty-ctrl input::-webkit-outer-spin-button,
+.stock-qty-ctrl input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.pan-btn.out-of-stock {
+  opacity: 0.55;
+  filter: grayscale(0.75);
+  cursor: not-allowed;
+}
+
+.pan-stock-tag {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.pan-stock-tag.low {
+  background: var(--accent-amber-soft);
+  color: #8A5704;
+}
+
+.pan-stock-tag.empty {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.dish-stock-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.dish-stock-pill.low {
+  color: #B46A05;
+}
+
+.btn-complete-order {
+  background: var(--green);
+  color: #fff;
+}
+
+.btn-complete-order:hover {
+  background: #176137;
+}
+
+.kitchen-btn-pair {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.kitchen-btn-pair .btn {
+  flex: 1;
+}
+
 /* ==================== PRINT TICKET ==================== */
 @media print {
   body * { visibility: hidden; }

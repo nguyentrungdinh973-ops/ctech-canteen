@@ -505,6 +505,7 @@
 
           <div class="inv-filter-row">
             <button type="button" class="chip active" data-inv-group="all">Tất cả</button>
+            <button type="button" class="chip" data-inv-group="tray">Món khay inox (20)</button>
             <button type="button" class="chip" data-inv-group="food">Món ăn căng tin</button>
             <button type="button" class="chip" data-inv-group="drink">Đồ uống (Coffee &amp; Cake)</button>
             <button type="button" class="chip" data-inv-group="today">Đang bán hôm nay</button>
@@ -516,16 +517,17 @@
                 <tr>
                   <th>Món / Đồ uống</th>
                   <th>Loại</th>
-                  <th>Quầy bếp</th>
                   <th>Giá bán</th>
+                  <th>Số lượng còn lại</th>
                   <th>Bán hôm nay</th>
                   <th>Tình trạng</th>
-                  <th>Thao tác</th>
+                  <th>Ảnh / Xóa</th>
                 </tr>
               </thead>
               <tbody id="inventoryTableBody"></tbody>
             </table>
           </div>
+          <input type="file" id="quickRowPhotoInput" accept="image/*" hidden>
         </div>
 <div class="kitchen-panel" id="kitchen-revenue">
           <div class="rev-toolbar">
@@ -993,6 +995,10 @@
         </label>
         <div class="form-row-2">
           <label class="field">
+            <span>Số lượng ban đầu (phần/ly)</span>
+            <input type="number" id="newDishStockQty" min="0" max="999" value="30">
+          </label>
+          <label class="field">
             <span>Hình minh họa mặc định</span>
             <select id="newDishArt">
               <option value="com-tam">Cơm / Đĩa mặn</option>
@@ -1007,10 +1013,24 @@
               <option value="tra-sua">Sữa tươi trân châu</option>
             </select>
           </label>
-          <label class="field">
-            <span>Hoặc tải ảnh thật lên</span>
-            <input type="file" id="newDishPhotoFile" accept="image/*" style="padding:6px;">
-          </label>
+        </div>
+        <div class="mobile-upload-box">
+          <span class="upload-title">Ảnh thật (chụp hoặc chọn từ điện thoại / máy tính)</span>
+          <div class="upload-btn-row">
+            <label class="btn btn-outline btn-sm upload-lbl">
+              Chụp camera
+              <input type="file" id="newDishCameraFile" accept="image/*" capture="environment" hidden>
+            </label>
+            <label class="btn btn-secondary btn-sm upload-lbl">
+              Chọn thư viện ảnh
+              <input type="file" id="newDishPhotoFile" accept="image/*" hidden>
+            </label>
+          </div>
+          <div class="upload-preview-wrap" id="newDishPreviewWrap" hidden>
+            <img id="newDishPreviewImg" alt="Xem trước ảnh món">
+            <button type="button" class="btn btn-outline btn-sm" id="clearDishPreviewBtn">Bỏ ảnh</button>
+          </div>
+          <small class="upload-hint">Tự động nén ảnh điện thoại (kể cả ảnh lớn) cho tải siêu nhanh &amp; tiết kiệm dung lượng.</small>
         </div>
         <label class="check-inline">
           <input type="checkbox" id="newDishDaily" checked>
